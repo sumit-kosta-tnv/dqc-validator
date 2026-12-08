@@ -1,10 +1,10 @@
-# @tnvlei/dqc-validator
+# @sumitkostatnv/dqc-validator
 
-Private, framework-independent TypeScript infrastructure for shared GLEIF DQC validation in browser and Node.js applications.
+Framework-independent TypeScript infrastructure for shared GLEIF DQC validation in browser and Node.js applications.
 
 ## Current status
 
-Version 0.1.0 is Phase 1. It includes the strict public contracts, immutable rule registry, fail-closed validation engine, reference-list snapshot handling, bounded batch validation, source analysis, coverage generation, tests, and dual ESM/CommonJS builds. It contains **no implemented individual DQC check**. Review and approve `docs/check-analysis.md`, the canonical model, and `docs/implementation-plan.md` before Phase 2.
+This worktree contains a subset of the DQC 3.6 workbook rules. Use the exact check/version coverage report to see available rules.
 
 ## Install and develop
 
@@ -16,7 +16,7 @@ npm run verify
 npm run pack:check
 ```
 
-The package is configured for restricted GitHub Packages distribution. It is private and has no publish script.
+The package uses the public npm registry.
 
 ## Public API
 
@@ -27,7 +27,7 @@ The package is configured for restricted GitHub Packages distribution. It is pri
 - UTC and text normalization utilities
 
 ```ts
-import { RuleRegistry, validate } from "@tnvlei/dqc-validator";
+import { RuleRegistry, validate } from "@sumitkostatnv/dqc-validator";
 
 const registry = new RuleRegistry(reviewedRules);
 const result = validate(
@@ -62,10 +62,27 @@ React can use field and full-form functions for user feedback. Express or anothe
 
 ## Known limitations
 
-- No individual DQC rule is implemented in Phase 1.
 - The v1.16 workbook has 249 checks, while the supplied December 2026 draft PDFs describe v1.13 with 257 checks.
 - Several standalone reference lists and representative payload/Pre-Check fixtures were not supplied.
 - Automated classification requires human review.
 - Local validation does not replace GLEIF Pre-Check.
 
 See `docs/architecture.md`, `docs/security.md`, `docs/reference-list-management.md`, and `docs/integration-guide.md`.
+
+### Workbook rules under development
+
+Import `workbookRuleRegistry` from the root export to opt in to the implemented
+workbook rules. Pass it as the third argument to `validate`, or use
+`validateCheck(checkId, record, context, workbookRuleRegistry, checkVersion)`
+to select a specific version. See [check coverage](docs/check-coverage.md)
+for the available versions and outstanding work.
+
+Supply CDF header values as `contentDate` and `contentOriginator`. For
+relationship rules, provide the complete relevant record set in
+`reportedRelationships`. Use an empty array if there are no relationships.
+An omitted set leaves applicable relationship checks unevaluated. Consultation
+findings from the new record rules default to warnings.
+
+The existing postal rules remain partial pending exact reference version
+binding, correction of workbook applicability, and bounded evaluation of
+supplied expressions. They should not be selected for enforcement.

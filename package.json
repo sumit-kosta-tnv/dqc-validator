@@ -1,9 +1,9 @@
 {
-  "name": "@tnvlei/dqc-validator",
-  "version": "0.1.0",
+  "name": "@sumitkostatnv/dqc-validator",
+  "version": "0.2.0",
   "description": "Framework-independent GLEIF DQC validation engine for TNV-LEI applications.",
-  "license": "UNLICENSED",
-  "private": true,
+  "license": "MIT",
+  "private": false,
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.cjs",
@@ -28,8 +28,8 @@
     "LICENSE"
   ],
   "publishConfig": {
-    "access": "restricted",
-    "registry": "https://npm.pkg.github.com"
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "scripts": {
     "analyse:checks": "tsx scripts/analyse-checks.ts",

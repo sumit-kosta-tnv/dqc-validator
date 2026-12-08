@@ -136,7 +136,18 @@ function validateSelected(
     );
   }
 
-  const rules = selectRules(registry, prepared.context, query);
+  const candidates = selectRules(registry, prepared.context, query);
+  const catalogue = prepared.context.checkCatalogue;
+  const rules = candidates.filter(
+    (rule) =>
+      (query.checkId ||
+        !prepared.context.requestedChecks ||
+        prepared.context.requestedChecks.includes(rule.checkId)) &&
+      (!catalogue ||
+        catalogue.some(
+          (entry) => entry.checkId === rule.checkId && entry.checkVersion === rule.checkVersion,
+        )),
+  );
   const requested = query.checkId ? [query.checkId] : prepared.context.requestedChecks;
   if (rules.length === 0) {
     const checkIds = requested?.length ? requested : ["*"];
@@ -156,6 +167,37 @@ function validateSelected(
 
   const results: CheckExecutionResult[] = [];
   const unavailable: UnavailableCheck[] = [];
+  if (!query.field && !query.checkId) {
+    const required = new Set([
+      ...(prepared.context.requestedChecks ?? []),
+      ...(prepared.context.rulePolicy?.mandatoryChecks ?? []),
+    ]);
+    for (const checkId of required) {
+      const versions = catalogue?.filter((entry) => entry.checkId === checkId) ?? [];
+      if (versions.length) {
+        for (const entry of versions) {
+          if (
+            rules.some(
+              (rule) => rule.checkId === checkId && rule.checkVersion === entry.checkVersion,
+            )
+          )
+            continue;
+          unavailable.push({
+            checkId,
+            checkVersion: entry.checkVersion,
+            reason: "UNSUPPORTED_VERSION",
+            details: "The requested check version cannot be evaluated for this workflow and stage.",
+          });
+        }
+      } else if (!rules.some((rule) => rule.checkId === checkId)) {
+        unavailable.push({
+          checkId,
+          reason: "UNSUPPORTED_CHECK",
+          details: "The requested check cannot be evaluated for this workflow and stage.",
+        });
+      }
+    }
+  }
   for (const rule of rules) {
     const dependency = missingDependencies(rule, prepared.context);
     if (dependency) {

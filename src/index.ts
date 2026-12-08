@@ -7,3 +7,5 @@ export * from "./types/validation.types";
 export * from "./utils/normalization";
 export * from "./utils/utc";
 export { PACKAGE_VERSION } from "./version";
+
+export { workbookRuleRegistry } from "./rules/localRules";

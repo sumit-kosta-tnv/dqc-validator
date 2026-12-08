@@ -15,3 +15,9 @@ describe("RuleRegistry", () => {
     expect(() => new RuleRegistry([passingRule, passingRule])).toThrow("Duplicate rule ID");
   });
 });
+
+it("rejects separately named registrations for the same check and version", () => {
+  expect(() => new RuleRegistry([passingRule, { ...passingRule, ruleId: "alternate" }])).toThrow(
+    "Duplicate check version",
+  );
+});

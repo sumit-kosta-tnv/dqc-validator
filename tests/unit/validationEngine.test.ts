@@ -28,3 +28,17 @@ describe("validation engine", () => {
     ).toThrow(RangeError);
   });
 });
+
+it("does not silently accept a missing requested check alongside a passing rule", () => {
+  const registry = new RuleRegistry([passingRule]);
+  const result = validate(
+    { legalName: "Example" },
+    { ...context, requestedChecks: [passingRule.checkId, "C000066"] },
+    registry,
+  );
+  expect(result.checkResults[0]?.status).toBe("PASS");
+  expect(result.complete).toBe(false);
+  expect(result.unavailableChecks).toMatchObject([
+    { checkId: "C000066", reason: "UNSUPPORTED_CHECK" },
+  ]);
+});

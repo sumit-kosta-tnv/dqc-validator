@@ -14,9 +14,15 @@ export class RuleRegistry<TRecord extends object = object> {
 
   constructor(rules: readonly DqcRule<TRecord>[] = []) {
     const ruleIds = new Set<string>();
+    const checkVersions = new Set<string>();
     for (const rule of rules) {
       if (ruleIds.has(rule.ruleId)) throw new Error(`Duplicate rule ID: ${rule.ruleId}`);
       ruleIds.add(rule.ruleId);
+      const checkVersion = JSON.stringify([rule.checkId, rule.checkVersion]);
+      if (checkVersions.has(checkVersion)) {
+        throw new Error(`Duplicate check version: ${rule.checkId}@${rule.checkVersion}`);
+      }
+      checkVersions.add(checkVersion);
     }
     this.#rules = Object.freeze([...rules]);
   }
