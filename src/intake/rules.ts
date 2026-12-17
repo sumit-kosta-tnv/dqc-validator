@@ -288,8 +288,12 @@ function authoritySlots(payload: CanonicalEntityPayload): AuthoritySlot[] {
       });
     },
   );
-  return slots;
+  // RA777777 is "another validation authority", named in its own field; it has no register
+  // number rules, so the slot is not checked here.
+  return slots.filter((slot) => slot.ra !== OTHER_VALIDATION_AUTHORITY);
 }
+
+const OTHER_VALIDATION_AUTHORITY = "RA777777";
 
 const ENTITY_ID_FIELDS = [
   "registrationEntityId",

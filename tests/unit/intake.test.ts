@@ -264,6 +264,18 @@ describe("evaluateEntity", () => {
     ]);
   });
 
+  it("does not apply register number rules to another validation authority (RA777777)", () => {
+    const result = evaluateEntity(
+      {
+        ...valid,
+        validationAuthority: { registrationAuthorityId: "RA777777", registrationEntityId: "" },
+      },
+      lists,
+      { ...context, channel: "VLA", stage: "VLA", actorType: "STAFF" },
+    );
+    expect(result.hard).toEqual([]);
+  });
+
   it("checks event and relationship dates for D-08", () => {
     const result = evaluateEntity(
       {
