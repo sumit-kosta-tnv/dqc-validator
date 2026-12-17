@@ -1,5 +1,5 @@
 {
-  "name": "@tnvlei/dqc-validator",
+  "name": "@sumitkostatnv/dqc-validator",
   "version": "0.2.1",
   "description": "Framework-independent GLEIF DQC validation engine for TNV-LEI applications.",
   "license": "UNLICENSED",
