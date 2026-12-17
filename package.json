@@ -29,7 +29,7 @@
   ],
   "publishConfig": {
     "access": "public",
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://npmjs.org"
   },
   "scripts": {
     "analyse:checks": "tsx scripts/analyse-checks.ts && prettier --write docs/check-analysis.md reports/check-catalogue.json",
