@@ -2,11 +2,11 @@
 
 ## What changed and why
 
-Created the Phase 1 foundation for `@tnvlei/dqc-validator`: source analysis, canonical types, immutable registry, fail-closed engine, dynamic reference snapshots, policy contracts, standardized results, bounded batch processing, build/test/lint configuration, documentation, and private-package controls. No individual DQC validation rule was implemented.
+Restored the `@tnvlei/dqc-validator` foundation after the pull, preserved the incoming exact-version rule subset, restored private-package controls, regenerated source analysis and coverage, and corrected rule traceability. Rules are reported as implemented only when executable logic and automated tests exist.
 
 ## Base/head and target
 
-This directory is not currently inside a detected Git worktree, so base SHA, head SHA, and target branch cannot be reported. These must be recorded when the package is added to its destination repository.
+Target branch: `main`. The pulled base/head before these working-tree repairs is `86d90b185d9ef44cf88ff981c63f1a295b55f66c`. A new head SHA does not exist until the reviewed changes are committed.
 
 ## Execution paths traced
 
@@ -25,13 +25,13 @@ No removed, weakened, bypassed, or unreachable protections were identified in th
 
 ## Behavior changes
 
-There is no existing package behavior to replace. The new default is deliberately fail-closed: an empty registry, unsupported check, missing mandatory dependency, invalid configuration/input, or rule exception produces incomplete and invalid validation.
+The conflict resolution had changed the package name, access, registry, and licence to a public package. These are restored to `@tnvlei/dqc-validator`, private, `UNLICENSED`, and restricted GitHub Packages. The package version remains 0.2.0 to preserve the incoming rule release. Fail-closed engine behavior is unchanged.
 
 ## Tests and verification
 
 - `npm run analyse:checks`: 249 unique v1.16 checks analyzed.
-- `npm run coverage:checks`: coverage generated; zero checks implemented.
-- `npm run verify`: formatting, lint, strict TypeScript, 14 tests, and build passed.
+- `npm run coverage:checks`: 249 source versions; 48 implemented, 2 partial, and 199 not implemented.
+- `npm run verify`: formatting, lint, strict TypeScript, 68 tests across 8 files, and build passed.
 - ESM and CommonJS smoke imports passed.
 - `npm audit --omit=dev --audit-level=high`: zero runtime vulnerabilities.
 - `npm pack --dry-run --cache .npm-cache`: 22 intended files; references/reports/tests excluded.
@@ -40,16 +40,16 @@ There is no existing package behavior to replace. The new default is deliberatel
 
 - No rule result was compared with a real GLEIF Pre-Check response because fixtures were not supplied.
 - Full development audit reports advisories in development-only workbook dependencies; these are excluded from the distributable and documented in `security.md`.
-- Git base/head and CI execution were not available because this package directory is not in a detected Git worktree.
+- Hosted CI execution was not available locally.
 - The automatically proposed classifications require domain review.
 
 ## Migration, deployment, and rollback
 
-There is no database migration or production deployment. Do not publish or integrate as an enforcement boundary until Phase 2 rules are approved and tested. Rollback is removal of the package dependency/configuration from a consuming application; existing application validation must remain in place during adoption.
+There is no database migration or production deployment. Do not publish automatically. Integrate only exact rules shown as implemented in the generated coverage report, with their required trusted context. Rollback is removal of the package dependency/configuration from a consuming application; existing application validation must remain in place during adoption.
 
 ## Assumptions
 
 - Rulesetting v1.16 is authoritative for check identities and conditions.
 - The newer December 2026 draft PDFs provide local policy only where they do not conflict with v1.16.
 - Reference lists and trusted records are supplied by consumers; the package does not retrieve or persist them.
-- Phase 1 stops before individual DQC rules, Zod/Yup adapters, and production application integration.
+- Incoming individual rules are preserved; remaining rules, Zod/Yup adapters, and production application integration still require their planned phases.

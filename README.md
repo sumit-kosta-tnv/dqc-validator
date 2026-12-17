@@ -1,4 +1,4 @@
-# @sumitkostatnv/dqc-validator
+# @tnvlei/dqc-validator
 
 Framework-independent TypeScript infrastructure for shared GLEIF DQC validation in browser and Node.js applications.
 
@@ -16,7 +16,7 @@ npm run verify
 npm run pack:check
 ```
 
-The package uses the public npm registry.
+The package is private and configured for restricted GitHub Packages distribution. It has no publish script and is not published automatically.
 
 ## Public API
 
@@ -27,7 +27,7 @@ The package uses the public npm registry.
 - UTC and text normalization utilities
 
 ```ts
-import { RuleRegistry, validate } from "@sumitkostatnv/dqc-validator";
+import { RuleRegistry, validate } from "@tnvlei/dqc-validator";
 
 const registry = new RuleRegistry(reviewedRules);
 const result = validate(
@@ -83,6 +83,6 @@ relationship rules, provide the complete relevant record set in
 An omitted set leaves applicable relationship checks unevaluated. Consultation
 findings from the new record rules default to warnings.
 
-The existing postal rules remain partial pending exact reference version
-binding, correction of workbook applicability, and bounded evaluation of
-supplied expressions. They should not be selected for enforcement.
+The existing postal rules remain partial pending exact reference-version
+binding and full positive, negative, boundary, and country-coverage tests.
+They should not be selected for enforcement.

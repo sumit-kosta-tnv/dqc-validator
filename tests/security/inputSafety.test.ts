@@ -32,3 +32,15 @@ describe("input safety", () => {
     expect(JSON.stringify(result)).not.toContain("private detail");
   });
 });
+
+import { inspectInput as inspectShared } from "../../src/utils/safeObject";
+
+describe("shared but non-circular input", () => {
+  it("accepts the same object used twice and still rejects a real cycle", () => {
+    const address = { country: "DE" };
+    expect(inspectShared({ legalAddress: address, headquartersAddress: address }).valid).toBe(true);
+    const cyclic: Record<string, unknown> = {};
+    cyclic["self"] = cyclic;
+    expect(inspectShared(cyclic).valid).toBe(false);
+  });
+});

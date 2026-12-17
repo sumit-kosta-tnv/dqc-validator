@@ -1,0 +1,659 @@
+[
+  {
+    "name": "valid legal address",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": []
+  },
+  {
+    "name": "staff city edit",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo SP",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": []
+  },
+  {
+    "name": "accented city",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_ASCII_ONLY", "city"]]
+  },
+  {
+    "name": "control character",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua\u0001Sao",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_ASCII_ONLY", "line1"]]
+  },
+  {
+    "name": "blank city",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "   ",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "city"]]
+  },
+  {
+    "name": "missing populated element",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "postalCode"]]
+  },
+  {
+    "name": "extra element not in original is allowed",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR",
+      "line2": "Sala 4"
+    },
+    "expected": []
+  },
+  {
+    "name": "identical to original",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR",
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS"
+    },
+    "expected": [
+      ["TRANSLIT_ASCII_ONLY", "line1"],
+      ["TRANSLIT_ASCII_ONLY", "city"],
+      ["TRANSLIT_NOT_EQUAL_ORIGINAL", "value"]
+    ]
+  },
+  {
+    "name": "identical plain original",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "en",
+      "line1": "1 Main Street",
+      "city": "London",
+      "countryCode": "GB"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "en",
+      "line1": "1 Main Street",
+      "city": "London",
+      "countryCode": "GB"
+    },
+    "expected": [["TRANSLIT_NOT_EQUAL_ORIGINAL", "value"]]
+  },
+  {
+    "name": "wrong language",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "en",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_LANG", "lang"]]
+  },
+  {
+    "name": "language case only",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "PT",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": []
+  },
+  {
+    "name": "original language missing",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_LANG", "lang"]]
+  },
+  {
+    "name": "wrong country",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "PT"
+    },
+    "expected": [["TRANSLIT_CODES_COPIED", "countryCode"]]
+  },
+  {
+    "name": "missing country",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP"
+    },
+    "expected": [
+      ["TRANSLIT_REQUIRED_ELEMENTS", "countryCode"],
+      ["TRANSLIT_CODES_COPIED", "countryCode"]
+    ]
+  },
+  {
+    "name": "wrong subdivision",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-RJ",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_CODES_COPIED", "subdivisionCode"]]
+  },
+  {
+    "name": "missing subdivision",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_CODES_COPIED", "subdivisionCode"]]
+  },
+  {
+    "name": "added subdivision",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_CODES_COPIED", "subdivisionCode"]]
+  },
+  {
+    "name": "preferred without evidence",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "PREFERRED_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "evidencePresent": false,
+    "expected": [["TRANSLIT_PREFERRED_NEEDS_EVIDENCE", "evidenceFileId"]]
+  },
+  {
+    "name": "preferred with evidence",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "PREFERRED_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "evidencePresent": true,
+    "expected": []
+  },
+  {
+    "name": "wrong type",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "OTHER_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "type"]]
+  },
+  {
+    "name": "legal type for headquarters",
+    "kind": "HEADQUARTERS_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "type"]]
+  },
+  {
+    "name": "headquarters valid",
+    "kind": "HEADQUARTERS_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_HEADQUARTERS_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": []
+  },
+  {
+    "name": "original missing",
+    "kind": "LEGAL_ADDRESS",
+    "original": null,
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "original"]]
+  },
+  {
+    "name": "candidate missing",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": null,
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "value"]]
+  },
+  {
+    "name": "non-string values are empty",
+    "kind": "LEGAL_ADDRESS",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": 123,
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "city"]]
+  },
+  {
+    "name": "valid legal name",
+    "kind": "LEGAL_NAME",
+    "original": {
+      "name": "Construções Silva Ltda",
+      "lang": "pt"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_NAME",
+      "name": "Construcoes Silva Ltda",
+      "lang": "pt"
+    },
+    "expected": []
+  },
+  {
+    "name": "empty legal name",
+    "kind": "LEGAL_NAME",
+    "original": {
+      "name": "Construções Silva Ltda",
+      "lang": "pt"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_NAME",
+      "name": "",
+      "lang": "pt"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "name"]]
+  },
+  {
+    "name": "accented legal name",
+    "kind": "LEGAL_NAME",
+    "original": {
+      "name": "Construções Silva Ltda",
+      "lang": "pt"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_NAME",
+      "name": "Construções Silva",
+      "lang": "pt"
+    },
+    "expected": [["TRANSLIT_ASCII_ONLY", "name"]]
+  },
+  {
+    "name": "legal name identical",
+    "kind": "LEGAL_NAME",
+    "original": {
+      "name": "Plain  Ltda",
+      "lang": "en"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_NAME",
+      "name": "Plain Ltda",
+      "lang": "en"
+    },
+    "expected": [["TRANSLIT_NOT_EQUAL_ORIGINAL", "name"]]
+  },
+  {
+    "name": "legal name wrong language",
+    "kind": "LEGAL_NAME",
+    "original": {
+      "name": "Construções Silva Ltda",
+      "lang": "pt"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_NAME",
+      "name": "Construcoes Silva Ltda",
+      "lang": "es"
+    },
+    "expected": [["TRANSLIT_LANG", "lang"]]
+  },
+  {
+    "name": "preferred legal name without evidence",
+    "kind": "LEGAL_NAME",
+    "original": {
+      "name": "Construções Silva Ltda",
+      "lang": "pt"
+    },
+    "candidate": {
+      "type": "PREFERRED_ASCII_TRANSLITERATED_LEGAL_NAME",
+      "name": "Construcoes Silva Ltda",
+      "lang": "pt"
+    },
+    "expected": [["TRANSLIT_PREFERRED_NEEDS_EVIDENCE", "evidenceFileId"]]
+  },
+  {
+    "name": "address type for a name",
+    "kind": "LEGAL_NAME",
+    "original": {
+      "name": "Construções Silva Ltda",
+      "lang": "pt"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "name": "Construcoes Silva Ltda",
+      "lang": "pt"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "type"]]
+  },
+  {
+    "name": "unknown kind",
+    "kind": "OTHER",
+    "original": {
+      "lang": "pt",
+      "line1": "Rua São Bento, 123",
+      "city": "São Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "candidate": {
+      "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+      "lang": "pt",
+      "line1": "Rua Sao Bento, 123",
+      "city": "Sao Paulo",
+      "postalCode": "01010-000",
+      "subdivisionCode": "BR-SP",
+      "countryCode": "BR"
+    },
+    "expected": [["TRANSLIT_REQUIRED_ELEMENTS", "kind"]]
+  }
+]

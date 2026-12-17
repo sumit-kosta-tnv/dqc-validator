@@ -53,6 +53,11 @@ export interface DqcRule<TRecord extends object = object> {
   readonly workflows: readonly DqcWorkflow[];
   readonly stages: readonly DqcStage[];
   readonly requiredReferenceLists?: readonly string[];
+  /**
+   * Exact reference-list versions this check version needs, keyed by list name.
+   * A supplied list with any other version is treated as unavailable, so the check is not evaluated.
+   */
+  readonly requiredReferenceListVersions?: Readonly<Record<string, string>>;
   readonly requiredExternalContext?: readonly string[];
   readonly defaultSeverity: FindingSeverity;
   readonly errorCode: string;

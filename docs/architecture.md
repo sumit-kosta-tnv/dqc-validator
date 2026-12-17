@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 1 supplies a framework-independent validation foundation. It deliberately contains no individual GLEIF DQC rule. The v1.16 catalogue and proposed classifications must be approved before Phase 2.
+The package supplies a framework-independent validation foundation plus a reviewed subset of exact GLEIF DQC check versions. Coverage is generated from the registry; checks without real logic and automated tests are never reported as implemented.
 
 ## Components
 
@@ -28,4 +28,4 @@ Input inspection rejects cyclic structures, forbidden prototype-related keys, ex
 
 ## Distribution
 
-The public bundle has no runtime dependency. Excel processing stays in development scripts and is excluded from package files. ESM, CommonJS, and TypeScript declarations are generated from explicit entry points.
+The private bundle has no runtime dependency. Excel processing stays in development scripts and is excluded from package files. ESM, CommonJS, and TypeScript declarations are generated from explicit entry points.

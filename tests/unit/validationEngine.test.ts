@@ -42,3 +42,59 @@ it("does not silently accept a missing requested check alongside a passing rule"
     { checkId: "C000066", reason: "UNSUPPORTED_CHECK" },
   ]);
 });
+
+describe("rule result safety", () => {
+  const base = { ...passingRule, ruleId: "test-status", checkId: "C999998" };
+
+  it("treats a FAIL without findings as a blocking failure", () => {
+    const registry = new RuleRegistry([{ ...base, validate: () => ({ status: "FAIL" as const }) }]);
+    const result = validate({ legalName: "Example" }, context, registry);
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toMatchObject({ checkId: "C999998", code: "TEST_NAME" });
+  });
+
+  it("turns an unknown rule status into an incomplete ERROR result, never a pass", () => {
+    const registry = new RuleRegistry([
+      { ...base, validate: () => ({ status: "OK" as unknown as "PASS" }) },
+    ]);
+    const result = validate({ legalName: "Example" }, context, registry);
+    expect(result).toMatchObject({ valid: false, complete: false });
+    expect(result.checkResults[0]?.status).toBe("ERROR");
+  });
+
+  it("turns a rule exception into ERROR, never a pass", () => {
+    const registry = new RuleRegistry([
+      {
+        ...base,
+        validate: () => {
+          throw new Error("boom");
+        },
+      },
+    ]);
+    const result = validate({ legalName: "Example" }, context, registry);
+    expect(result).toMatchObject({ valid: false, complete: false });
+    expect(JSON.stringify(result)).not.toContain("boom");
+  });
+
+  it("does not evaluate a rule when the pinned reference-list version differs", () => {
+    const pinned = {
+      ...base,
+      requiredReferenceLists: ["Example"],
+      requiredReferenceListVersions: { Example: "2.0.0" },
+    };
+    const registry = new RuleRegistry([pinned]);
+    const wrong = validate(
+      { legalName: "Example" },
+      { ...context, referenceLists: { Example: { version: "1.0.0", data: [] } } },
+      registry,
+    );
+    expect(wrong).toMatchObject({ valid: false, complete: false });
+    expect(wrong.checkResults[0]?.status).toBe("NOT_EVALUATED");
+    const right = validate(
+      { legalName: "Example" },
+      { ...context, referenceLists: { Example: { version: "2.0.0", data: [] } } },
+      registry,
+    );
+    expect(right).toMatchObject({ valid: true, complete: true });
+  });
+});

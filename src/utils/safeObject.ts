@@ -37,9 +37,17 @@ export function inspectInput(
     if (current === null || typeof current !== "object" || current instanceof Date)
       return undefined;
     if (depth > limits.maxDepth) return "Input exceeds the configured object depth limit.";
+    // Only an object that contains itself is circular; the same object used twice is allowed.
     if (seen.has(current)) return "Input contains a circular reference.";
     seen.add(current);
+    try {
+      return visitChildren(current, depth);
+    } finally {
+      seen.delete(current);
+    }
+  }
 
+  function visitChildren(current: object, depth: number): string | undefined {
     if (!Array.isArray(current) && !isPlainObject(current)) {
       return "Input contains an unsupported object type.";
     }

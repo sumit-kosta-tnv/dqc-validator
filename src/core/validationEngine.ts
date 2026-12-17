@@ -1,4 +1,4 @@
-import type { DqcRule, FieldRequirement, RuleIssue } from "../types/check.types";
+import type { CheckStatus, DqcRule, FieldRequirement, RuleIssue } from "../types/check.types";
 import type { DqcEntityRecord } from "../types/entity.types";
 import type {
   BatchValidationResult,
@@ -14,6 +14,13 @@ import { prepareContext } from "./validationContext";
 import { RuleRegistry, type RuleQuery } from "./ruleRegistry";
 
 const EMPTY_REGISTRY = new RuleRegistry<DqcEntityRecord>();
+const CHECK_STATUSES: ReadonlySet<unknown> = new Set<CheckStatus>([
+  "PASS",
+  "FAIL",
+  "NOT_APPLICABLE",
+  "NOT_EVALUATED",
+  "ERROR",
+]);
 
 function unavailableResult(
   context: ValidationContext,
@@ -48,6 +55,18 @@ function missingDependencies(
       checkVersion: rule.checkVersion,
       reason: "MISSING_REFERENCE_LIST",
       details: `Required reference list '${missingList}' is unavailable.`,
+    };
+  }
+  for (const [name, version] of Object.entries(rule.requiredReferenceListVersions ?? {})) {
+    const supplied = context.referenceLists?.[name];
+    if (supplied?.version === version) continue;
+    return {
+      checkId: rule.checkId,
+      checkVersion: rule.checkVersion,
+      reason: "MISSING_REFERENCE_LIST",
+      details: supplied
+        ? `Reference list '${name}' version ${version} is required, but version ${supplied.version} was supplied.`
+        : `Required reference list '${name}' version ${version} is unavailable.`,
     };
   }
   const missingExternal = rule.requiredExternalContext?.find(
@@ -224,7 +243,12 @@ function validateSelected(
         continue;
       }
       const evaluation = rule.validate(record, prepared.context);
-      const findings = (evaluation.issues ?? []).map((issue) => toFinding(rule, issue));
+      if (!CHECK_STATUSES.has(evaluation?.status)) throw new TypeError("Unknown rule status.");
+      const issues = evaluation.issues ?? [];
+      // A FAIL must never count as valid, even when a rule forgets to describe the issue.
+      const findings = (
+        evaluation.status === "FAIL" && issues.length === 0 ? [{ code: rule.errorCode }] : issues
+      ).map((issue) => toFinding(rule, issue));
       results.push({
         ruleId: rule.ruleId,
         checkId: rule.checkId,

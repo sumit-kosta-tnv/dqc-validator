@@ -113,7 +113,7 @@ export const authorityRules = [
     68,
     "validationAuthority.code",
     ["validationSources", "registrationStatus"],
-    "Provide a corroborating validation authority.",
+    "Provide a validation authority other than RA999999 or RA888888 for a corroborated record.",
     (r) => r.registrationStatus !== "ANNULLED" && corroborated(r),
     (r) =>
       present(r.validationAuthority?.code) &&
@@ -125,8 +125,9 @@ export const authorityRules = [
     70,
     "validationAuthority.code",
     ["registrationAuthority.code"],
-    "Use a listed validation authority with this listed registration authority.",
-    (r) => listedAuthority(r.registrationAuthority?.code) && r.validationAuthority !== undefined,
+    "Use a validation authority code other than RA777777, RA888888 or RA999999 with this registration authority.",
+    // A JSON null container means "not included", so the check does not apply.
+    (r) => listedAuthority(r.registrationAuthority?.code) && r.validationAuthority != null,
     (r) => listedAuthority(r.validationAuthority?.code),
   ),
   rule(
@@ -135,8 +136,8 @@ export const authorityRules = [
     71,
     "registrationAuthority.code",
     ["validationAuthority.code"],
-    "Use a listed registration authority with this listed validation authority.",
-    (r) => listedAuthority(r.validationAuthority?.code) && r.registrationAuthority !== undefined,
+    "Use a registration authority code other than RA777777, RA888888 or RA999999 with this validation authority.",
+    (r) => listedAuthority(r.validationAuthority?.code) && r.registrationAuthority != null,
     (r) => listedAuthority(r.registrationAuthority?.code),
   ),
   rule(
@@ -160,7 +161,12 @@ export const authorityRules = [
     ["registrationStatus"],
     "Remove RA999999 from the additional validation authorities.",
     (r) => r.registrationStatus === "ISSUED" && Boolean(r.validationAuthorities?.length),
-    (r) => r.validationAuthorities?.every((authority) => authority.code !== "RA999999"),
+    (r) => {
+      const codes = r.validationAuthorities?.map((authority) => authority.code) ?? [];
+      if (codes.includes("RA999999")) return false;
+      // A missing authority code cannot be checked, so it must not pass.
+      return codes.every(present) ? true : undefined;
+    },
   ),
   rule(
     "C000448",
@@ -172,7 +178,11 @@ export const authorityRules = [
     (r) =>
       r.registrationStatus === "ISSUED" &&
       ["RA000091", "RA000412", "RA000533", "RA000754"].includes(r.validationAuthority?.code ?? ""),
-    (r) => Boolean(r.validationAuthorities?.length),
+    (r) => {
+      if (r.validationAuthorities?.some((authority) => present(authority.code))) return true;
+      // Entries without any authority code cannot show that the element is really provided.
+      return r.validationAuthorities?.length ? undefined : false;
+    },
   ),
 ] as const;
 
@@ -218,7 +228,7 @@ export const recordRules = [
     19,
     "registrationStatus",
     ["entityStatus"],
-    "Use a mutable registration status for an active entity.",
+    "An active entity must have registration status ISSUED, LAPSED, PENDING_TRANSFER or PENDING_ARCHIVAL.",
     (r) => r.entityStatus === "ACTIVE",
     isMutable,
   ),
@@ -273,7 +283,8 @@ export const recordRules = [
     [],
     "Remove the deprecated AssociatedEntity element.",
     always,
-    (r) => r.associatedEntity === undefined,
+    // A JSON null means the container is not included.
+    (r) => r.associatedEntity == null,
   ),
   rule(
     "C000327",
@@ -318,7 +329,7 @@ export const recordRules = [
       121 + index,
       "entityCreationDate",
       ["contentDate", "entityCategory"],
-      "Enter an entity creation date within 30 days of the CDF content date or earlier.",
+      "Enter an entity creation date no later than 30 days after the CDF content date.",
       (r) => present(r.entityCreationDate) && (version === "3.1.0" || r.entityCategory !== "FUND"),
       (r) => compare(r.entityCreationDate, r.contentDate, (a, b) => a <= b + 30 * 86400000),
       version === "3.1.0" ? "Consultation" : "Report",
@@ -350,7 +361,7 @@ export const recordRules = [
     157,
     "legalAddress.country",
     ["legalJurisdiction", "entityCategory", "registrationStatus"],
-    "Use the country where the international branch is registered.",
+    "For a branch, the legal address country must differ from the country of the legal jurisdiction.",
     (r) =>
       r.entityCategory === "BRANCH" && ["ISSUED", "LAPSED"].includes(r.registrationStatus ?? ""),
     (r) =>
@@ -465,7 +476,7 @@ export const relationshipRules = [
     36,
     "reportedRelationships",
     ["registrationStatus"],
-    "Use a lapsed or immutable relationship registration status for this lapsed LEI.",
+    "For a lapsed LEI, use relationship registration status LAPSED, RETIRED, DUPLICATE or ANNULLED.",
     (r) => r.registrationStatus === "LAPSED" && includesRelationship(r, alwaysRelationship),
     (r) =>
       related(
@@ -492,7 +503,7 @@ export const relationshipRules = [
     45,
     "reportedRelationships",
     [],
-    "Use a mutable registration status for active relationships.",
+    "Active relationships must have registration status PUBLISHED, LAPSED, PENDING_TRANSFER or PENDING_ARCHIVAL.",
     (r) => includesRelationship(r, active),
     (r) =>
       related(r, active, (rr) =>
