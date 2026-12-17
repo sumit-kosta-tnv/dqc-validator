@@ -15,3 +15,4 @@ export { PACKAGE_VERSION } from "./version";
 export { workbookRuleRegistry, entitySubmissionRuleRegistry } from "./rules/localRules";
 export * from "./utils/latinTrigger";
 export * from "./rules/transliterationRules";
+export * from "./intake/index";

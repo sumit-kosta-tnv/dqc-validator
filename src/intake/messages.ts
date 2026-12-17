@@ -24,13 +24,11 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
     "Remove the registration number when no registration authority applies.",
   "intake.entityId.placeholder":
     "Enter the actual registration number, not a placeholder such as N/A.",
-  "intake.entityId.punctuation":
-    "The registration number cannot be only punctuation or symbols.",
+  "intake.entityId.punctuation": "The registration number cannot be only punctuation or symbols.",
   "intake.entityId.format":
     "The registration number does not match the format used by this register.",
   "intake.name.required": "Enter the legal name of the entity.",
-  "intake.name.placeholder":
-    "Enter the actual legal name, not a placeholder or only punctuation.",
+  "intake.name.placeholder": "Enter the actual legal name, not a placeholder or only punctuation.",
   "intake.legalForm.otherNameRequired":
     "Enter the name of the legal form when the legal form is not on the list.",
   "intake.legalForm.placeholder": "Enter the actual name of the legal form, not a placeholder.",
