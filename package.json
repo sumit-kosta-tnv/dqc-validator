@@ -28,9 +28,9 @@
     "LICENSE"
   ],
   "publishConfig": {
-    "access": "public",
-    "registry": "https://npmjs.org"
-  },
+  "access": "public",
+  "registry": "https://registry.npmjs.org/"
+},
   "scripts": {
     "analyse:checks": "tsx scripts/analyse-checks.ts && prettier --write docs/check-analysis.md reports/check-catalogue.json",
     "coverage:checks": "tsx scripts/generate-coverage-report.ts && prettier --write docs/check-coverage.md reports/check-coverage.json",
