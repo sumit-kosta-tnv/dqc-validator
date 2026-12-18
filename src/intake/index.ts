@@ -18,3 +18,4 @@ export * from "./elfEvidence";
 export * from "./checkDigits";
 export * from "./inputMasks";
 export * from "./regions";
+export * from "./gleifApplicability";

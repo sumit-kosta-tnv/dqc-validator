@@ -246,6 +246,48 @@ export const INTAKE_GOLDEN_LISTS: IntakeListSnapshot = Object.freeze({
         },
       ],
     },
+    // DQC F3 (E-06, E-07, E-08). Synthetic RA list (codes only; real codes are used for their
+    // public numbers, no register data). RA000010 stands for a code that is NOT on the list.
+    RA_LIST: {
+      version: "test-1",
+      rows: [
+        "RA000001",
+        "RA000002",
+        "RA000003",
+        "RA000004",
+        "RA000005",
+        "RA000013",
+        "RA000020",
+        "RA000021",
+        "RA000092",
+        "RA000123",
+        "RA000372",
+        "RA000397",
+        "RA000500",
+        "RA000585",
+        "RA000586",
+        "RA000603",
+        "RA000629",
+        "RA000681",
+        "RA000754",
+        "RA000990",
+        "RA000991",
+        "RA000992",
+        "RA001124",
+      ].map((ra_code) => ({ ra_code, jurisdiction_code: "XX" })),
+    },
+    // Explicitly empty: no register is restricted to the supporting role.
+    OTHER_VALIDATION_AUTHORITY_ONLY: { version: "test-1", rows: [] },
+    // The public pattern of GLEIF's Ineligible RA Formats v1.0.0 (Florida, RA000603).
+    INELIGIBLE_RA_FORMATS: {
+      version: "test-1",
+      rows: [
+        {
+          registration_authority: "RA000603",
+          regex: "^[GTW](?:\\d{5}|\\d{11})$",
+        },
+      ],
+    },
     INTAKE_SEVERITY: { version: "test-1", rows: [] },
   }),
 });

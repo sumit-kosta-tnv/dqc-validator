@@ -478,6 +478,8 @@ describe("messages (P-05)", () => {
           "regionType",
           "expectedTypes",
           "value",
+          // F3 (E-06): the row number of the first use of a duplicated authority.
+          "row",
         ]).toContain(name);
     }
   });

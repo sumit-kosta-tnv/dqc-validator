@@ -36,11 +36,9 @@ const address = (country: string, extra: Partial<CanonicalAddress> = {}): Canoni
 
 type Rows = Record<string, string>[];
 function withLists(changes: Record<string, { version: string; rows: Rows } | undefined>) {
-  const next: Record<string, unknown> = { ...lists.lists };
-  for (const [name, value] of Object.entries(changes)) {
-    if (value) next[name] = value;
-    else delete next[name];
-  }
+  const next = Object.fromEntries(
+    Object.entries({ ...lists.lists, ...changes }).filter(([, value]) => value !== undefined),
+  );
   return { revision: lists.revision, lists: next } as IntakeListSnapshot;
 }
 
@@ -103,7 +101,10 @@ const status = (result: ReturnType<typeof evaluateEntity>, rule: string) =>
 // The compact browser snapshot: no ISO_3166_2 rows, only the countries that have subdivisions.
 const browser: IntakeListSnapshot = {
   ...withLists({ ISO_3166_2: undefined }),
-  countriesWithSubdivisions: buildCountriesWithSubdivisions(lists)!,
+  countriesWithSubdivisions: buildCountriesWithSubdivisions(lists) ?? {
+    version: "",
+    countries: [],
+  },
 };
 
 describe("F2 region data (A-03)", () => {
@@ -279,7 +280,10 @@ describe("F2 repeated address elements (A-03 rule 4)", () => {
 });
 
 describe("F2 A-04 region level", () => {
-  const options = EXAMPLE_ISO.map((row) => ({ code: row["code"]!, type: row["subdivision_type"] }));
+  const options = EXAMPLE_ISO.map((row) => ({
+    code: row["code"] ?? "",
+    type: row["subdivision_type"] ?? "",
+  }));
   const codes = (country: string, level: "expected" | "all" = "expected", snapshot = examples) =>
     filterRegionOptions(
       snapshot,
@@ -389,7 +393,7 @@ describe("F2 A-04 region level", () => {
 
   it("the warning identity follows the mapping, so an old acknowledgement does not carry over", () => {
     const payload = { ...valid, legalAddress: address("IT", { region: "IT-25" }) };
-    const before = findings(payload)[0]!.identity;
+    const before = findings(payload)[0]?.identity;
     const changed = withLists({
       REGION_LEVELS: {
         version: "test-9",
@@ -404,14 +408,16 @@ describe("F2 A-04 region level", () => {
         ],
       },
     });
-    const after = findings(payload, changed)[0]!.identity;
+    const after = findings(payload, changed)[0]?.identity;
+    expect(before).toBeDefined();
+    expect(after).toBeDefined();
     expect(after).not.toBe(before);
     // Other rules keep the old identity shape (stored fingerprints stay valid).
     const postal = findings({
       ...valid,
       legalAddress: { ...address("NL"), postalCode: "3054VG" },
-    })[0]!;
-    expect(postal.identity).toBe(
+    })[0];
+    expect(postal?.identity).toBe(
       JSON.stringify(["POSTAL_FORMAT", "legalAddress.postalCode", "3054VG"]),
     );
   });

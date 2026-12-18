@@ -13,7 +13,10 @@ import {
   NO_REGISTRATION_AUTHORITY,
   OTHER_REGISTRATION_AUTHORITY,
   checkEntityIdFormat,
+  checkIneligibleEntityId,
   entityIdFormatPattern,
+  isCurrentRaCode,
+  isOtherValidationAuthorityOnly,
   getEntityIdAvailability,
   isPlaceholderValue,
   isPunctuationOnly,
@@ -1185,9 +1188,51 @@ export function entityIdSuggestion(
 // for a register that never issues one) gets no format or check-digit finding as well.
 function reportedByPrerequisite(slot: AuthoritySlot, run: IntakeRunContext): boolean {
   if (isPunctuationOnly(slot.value)) return true;
+  // E-08 runs first: a number that cannot get an LEI gets no format or check-digit finding.
+  if (
+    slot.kind === "RA" &&
+    checkIneligibleEntityId(run.lists, slot.ra, slot.value)?.status === "MATCH"
+  )
+    return true;
   if (isPlaceholderValue(run.lists, slot.value, "registrationEntityId") === true) return true;
   return getEntityIdAvailability(run.lists, slot.ra) === ENTITY_ID_NEVER;
 }
+
+// E-08 (C000535): a registration number of a registration that cannot get an LEI (for example
+// Florida fictitious name or trademark numbers, RA000603). Primary registration authority only;
+// the validation authorities are not checked. The value is matched exactly as it will be stored.
+// No suggestion is ever made: changing a letter or a digit would name another registration.
+const entityIdIneligible = entityIdRule(
+  "ENTITY_ID_INELIGIBLE",
+  "E-08",
+  ["C000535"],
+  FULL_STAGES,
+  ["INELIGIBLE_RA_FORMATS"],
+  ["intake.entityId.ineligible", "intake.entityId.ineligibleFlorida"],
+  (slot, run) => {
+    if (slot.kind !== "RA" || !listedRegister(slot) || !present(slot.value)) return null;
+    const result = checkIneligibleEntityId(run.lists, slot.ra, slot.value);
+    if (!result) return missingList("INELIGIBLE_RA_FORMATS");
+    if (result.status === "NOT_LISTED") return { status: "NOT_APPLICABLE" };
+    if (result.status === "UNUSABLE")
+      return {
+        status: "NOT_EVALUATED",
+        unavailable: "UNUSABLE_REFERENCE_DATA",
+        reason: `The ineligible pattern of register ${slot.ra} cannot be used.`,
+      };
+    if (result.status === "NO_MATCH") return PASS;
+    return {
+      path: "registrationEntityId",
+      messageKey:
+        result.messageKey === "intake.entityId.ineligibleFlorida"
+          ? "intake.entityId.ineligibleFlorida"
+          : "intake.entityId.ineligible",
+      value: slot.value,
+      checks: ["C000535"],
+      params: { authority: slot.ra },
+    };
+  },
+);
 
 const entityIdFormat = entityIdRule(
   "ENTITY_ID_FORMAT",
@@ -1370,6 +1415,181 @@ const otherVaCodeDigitsOnly: IntakeRuleDefinition = {
         });
     }
     return outcome(issues, evaluated, {});
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// E-06 and E-07: which register codes may be used in which role.
+
+// RA777777 and RA888888 stand for a register that is not on GLEIF's list; their names are
+// checked by E-05. They are not register codes to compare or look up here.
+const namedElsewhere = (code: string) =>
+  code === OTHER_VALIDATION_AUTHORITY || code === OTHER_REGISTRATION_AUTHORITY;
+const otherVaSlots = (payload: CanonicalEntityPayload) =>
+  allAuthoritySlots(payload).filter((slot) => slot.kind === "OTHER_VA" && !!slot.ra);
+
+// E-06: RA999999 ("no register") is never another validation authority. Local STVR rule; it is
+// not reported as a GLEIF check result.
+const otherVaIsRa999999: IntakeRuleDefinition = {
+  id: "OTHER_VA_IS_RA999999",
+  version: "1.0.0",
+  req: "E-06",
+  checks: [],
+  fields: ["otherValidationAuthority[].registrationAuthorityId"],
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.entityId.otherAuthorityNoRegister"],
+  evaluate(payload) {
+    const slots = otherVaSlots(payload);
+    const issues: IntakeRuleIssue[] = slots
+      .filter((slot) => slot.ra === NO_REGISTRATION_AUTHORITY)
+      .map((slot) => ({
+        path: `${slot.prefix}registrationAuthorityId`,
+        messageKey: "intake.entityId.otherAuthorityNoRegister",
+        value: slot.ra,
+      }));
+    return outcome(issues, slots.length, {});
+  },
+};
+
+// E-06: the same register twice among the other validation authorities. Different entity IDs do
+// not make it a different authority. The later rows are reported; nothing is merged or removed.
+// RA999999 has its own finding; RA777777/RA888888 rows are named registers (E-05).
+const otherVaDuplicate: IntakeRuleDefinition = {
+  id: "OTHER_VA_DUPLICATE",
+  version: "1.0.0",
+  req: "E-06",
+  checks: [],
+  fields: ["otherValidationAuthority[].registrationAuthorityId"],
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.entityId.otherAuthorityDuplicate"],
+  evaluate(payload) {
+    const slots = otherVaSlots(payload);
+    const seen = new Map<string, number>();
+    const issues: IntakeRuleIssue[] = [];
+    slots.forEach((slot) => {
+      const code = slot.ra.toUpperCase();
+      if (code === NO_REGISTRATION_AUTHORITY || namedElsewhere(code)) return;
+      const index = Number(slot.prefix.split(".")[1]);
+      const first = seen.get(code);
+      if (first === undefined) {
+        seen.set(code, index);
+        return;
+      }
+      issues.push({
+        path: `${slot.prefix}registrationAuthorityId`,
+        messageKey: "intake.entityId.otherAuthorityDuplicate",
+        value: slot.ra,
+        params: { authority: slot.ra, row: String(first + 1) },
+      });
+    });
+    return outcome(issues, slots.length, {});
+  },
+};
+
+// E-06 (C000521): another validation authority must be on the active GLEIF RA list. A code that
+// the published record already had (trusted server evidence context.evidence
+// .issuedOtherValidationAuthorities) is reported as "no longer on the list" and, under Decision
+// 10, as a warning that VLA must acknowledge or correct; a code entered now is HARD. The RA list
+// has no replacement data, so no replacement is ever suggested. Needs RA_LIST (server only).
+const issuedOtherVaCodes = (run: IntakeRunContext): ReadonlySet<string> => {
+  const value = run.context.evidence?.["issuedOtherValidationAuthorities"];
+  return new Set(
+    Array.isArray(value) ? value.filter((code): code is string => typeof code === "string") : [],
+  );
+};
+const otherVaCodeCurrent: IntakeRuleDefinition = {
+  id: "OTHER_VA_CODE_CURRENT",
+  version: "1.0.0",
+  req: "E-06",
+  checks: ["C000521"],
+  fields: ["otherValidationAuthority[].registrationAuthorityId"],
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: ["RA_LIST"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.entityId.otherAuthorityInvalid", "intake.entityId.otherAuthorityRetired"],
+  evaluate(payload, run) {
+    const slots = otherVaSlots(payload).filter(
+      (slot) =>
+        slot.ra !== NO_REGISTRATION_AUTHORITY &&
+        !namedElsewhere(slot.ra) &&
+        // Only digits: OTHER_VA_CODE_DIGITS_ONLY reports it.
+        !/^\d+$/.test(gleifNormalized(slot.ra)),
+    );
+    if (!slots.length) return { status: "NOT_APPLICABLE" };
+    const listVersions = versions(run, ["RA_LIST"]);
+    const issued = issuedOtherVaCodes(run);
+    const issues: IntakeRuleIssue[] = [];
+    for (const slot of slots) {
+      const current = isCurrentRaCode(run.lists, slot.ra);
+      if (current === undefined) return { ...missingList("RA_LIST"), listVersions };
+      if (current) continue;
+      const historical = issued.has(slot.ra);
+      issues.push({
+        path: `${slot.prefix}registrationAuthorityId`,
+        messageKey: historical
+          ? "intake.entityId.otherAuthorityRetired"
+          : "intake.entityId.otherAuthorityInvalid",
+        value: slot.ra,
+        checks: ["C000521"],
+        params: { authority: slot.ra },
+        // Decision 10: kept on the published record, so VLA reviews it (acknowledge or correct).
+        ...(historical ? { severity: "WARN" as const, needsStaffAck: true } : {}),
+      });
+    }
+    return outcome(issues, slots.length, listVersions);
+  },
+};
+
+// E-07 (C000528): a register on OTHER_VALIDATION_AUTHORITY_ONLY may be used only as another
+// validation authority, never as the registration authority or the main validation authority.
+// An explicitly empty active list restricts nothing; a missing list is NOT_EVALUATED.
+const raOnlyAsOtherVa: IntakeRuleDefinition = {
+  id: "RA_ONLY_AS_OTHER_VA",
+  version: "1.0.0",
+  req: "E-07",
+  checks: ["C000528"],
+  fields: ["registrationAuthorityId", "validationAuthority.registrationAuthorityId"],
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: ["OTHER_VALIDATION_AUTHORITY_ONLY"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.entityId.otherAuthorityOnly"],
+  evaluate(payload, run) {
+    const slots = allAuthoritySlots(payload).filter(
+      (slot) => (slot.kind === "RA" || slot.kind === "VA") && listedRegister(slot),
+    );
+    if (!slots.length) return { status: "NOT_APPLICABLE" };
+    const listVersions = versions(run, ["OTHER_VALIDATION_AUTHORITY_ONLY"]);
+    const issues: IntakeRuleIssue[] = [];
+    for (const slot of slots) {
+      const only = isOtherValidationAuthorityOnly(run.lists, slot.ra);
+      if (only === undefined)
+        return { ...missingList("OTHER_VALIDATION_AUTHORITY_ONLY"), listVersions };
+      if (only)
+        issues.push({
+          path: `${slot.prefix}registrationAuthorityId`,
+          messageKey: "intake.entityId.otherAuthorityOnly",
+          value: slot.ra,
+          checks: ["C000528"],
+          params: { authority: slot.ra },
+        });
+    }
+    return outcome(issues, slots.length, listVersions);
   },
 };
 
@@ -1970,10 +2190,16 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   entityIdNotAllowed,
   entityIdPlaceholder,
   entityIdPunctuation,
+  // E-08 before E-01: an ineligible number gets no format or check-digit finding.
+  entityIdIneligible,
   entityIdFormat,
   entityIdCheckDigit,
   entityIdSometimesMissing,
   otherVaCodeDigitsOnly,
+  otherVaIsRa999999,
+  otherVaDuplicate,
+  otherVaCodeCurrent,
+  raOnlyAsOtherVa,
   otherRaRequired,
   otherRaPunctOnly,
   otherRaPlaceholder,

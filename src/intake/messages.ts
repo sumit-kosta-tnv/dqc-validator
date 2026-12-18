@@ -59,6 +59,21 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
     "This CNPJ isn't valid: the last two digits don't match. Check the number on the CNPJ card.",
   "intake.entityId.sometimesMissing":
     "Check whether this register has issued a number for the entity. If no number exists, record your review before continuing.",
+  // DQC F3 (E-06, E-07, E-08).
+  "intake.entityId.otherAuthorityRetired":
+    "Validation authority {{authority}} is no longer on GLEIF's current list. Check the correct register and select it.",
+  "intake.entityId.otherAuthorityInvalid":
+    "{{authority}} is not on GLEIF's current list of registers. Select a current registration authority.",
+  "intake.entityId.otherAuthorityDuplicate":
+    "This supporting register has already been added (row {{row}}). Add each register once.",
+  "intake.entityId.otherAuthorityNoRegister":
+    "RA999999 means no register, so it can't be a supporting source. Select an applicable supporting register.",
+  "intake.entityId.otherAuthorityOnly":
+    "This register can only be added as a supporting source. Choose the main register for the entity.",
+  "intake.entityId.ineligible":
+    "This registration number belongs to a registration type that is not eligible for an LEI. Enter the registration number of the legal entity itself.",
+  "intake.entityId.ineligibleFlorida":
+    "This number is a Florida fictitious name or trademark registration, which can't have an LEI. Enter the registration number of the legal entity itself.",
   "intake.entityId.cleared":
     "{{authority}} does not issue a registration number for this purpose, so the number has been removed.",
   "intake.otherAuthority.required":

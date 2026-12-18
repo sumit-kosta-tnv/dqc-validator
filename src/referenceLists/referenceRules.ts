@@ -257,6 +257,128 @@ export function checkRegistrationEntityId(
 }
 
 // Is the RA code in the Other Validation Authority Only list (C000528)?
+// ---- DQC F3 (E-06, E-07, E-08) ----
+
+const raSetCache = new WeakMap<readonly CodeListRow[], ReadonlySet<string>>();
+function codeSet(rows: readonly CodeListRow[], column: string): ReadonlySet<string> {
+  let set = raSetCache.get(rows);
+  if (!set) {
+    set = new Set(rows.map((row) => row[column]).filter((code): code is string => !!code));
+    raSetCache.set(rows, set);
+  }
+  return set;
+}
+
+// E-06: whether a register code is on the active GLEIF RA list (RA_LIST). undefined: the list is
+// missing (never read as "not current"). The list has no retirement or replacement column, so a
+// code that is not listed is simply "not current"; no replacement is ever guessed.
+export function isCurrentRaCode(
+  snapshot: IntakeListSnapshot | undefined,
+  raCode: string,
+): boolean | undefined {
+  const list = entry(snapshot, "RA_LIST");
+  if (!list) return undefined;
+  return codeSet(list.rows, "ra_code").has(raCode);
+}
+
+// E-08: does a registration number belong to a registration that cannot get an LEI?
+// - undefined: INELIGIBLE_RA_FORMATS is missing;
+// - NOT_LISTED: the register has no ineligible pattern;
+// - UNUSABLE: the stored pattern cannot be used (never read as "eligible");
+// - MATCH / NO_MATCH: the whole value matches (or not) the register's pattern. The value is used
+//   exactly as it will be stored: no case change, nothing removed.
+export type IneligibleCheck =
+  | { readonly status: "NOT_LISTED" }
+  | { readonly status: "UNUSABLE" }
+  | { readonly status: "NO_MATCH" }
+  | { readonly status: "MATCH"; readonly messageKey?: string };
+export function checkIneligibleEntityId(
+  snapshot: IntakeListSnapshot | undefined,
+  raCode: string,
+  value: string,
+): IneligibleCheck | undefined {
+  const list = entry(snapshot, "INELIGIBLE_RA_FORMATS");
+  if (!list) return undefined;
+  const patterns = patternsByKey(list.rows, "registration_authority", "regex");
+  if (!patterns.has(raCode)) return { status: "NOT_LISTED" };
+  const regex = patterns.get(raCode);
+  if (!regex) return { status: "UNUSABLE" };
+  const result = testListPattern(regex, value);
+  // Too long to test: such a value is no registration number of the listed forms.
+  if (!result) return { status: "NO_MATCH" };
+  const messageKey = INELIGIBLE_MESSAGE_KEYS[raCode];
+  return messageKey ? { status: "MATCH", messageKey } : { status: "MATCH" };
+}
+
+// DQC F3 (E-08): a more specific message for a register whose ineligible forms are known. This
+// only picks the wording; whether a number is ineligible comes from the INELIGIBLE_RA_FORMATS
+// list alone. A register without an entry here gets the generic message
+// "intake.entityId.ineligible", so a new list row needs no code change.
+const INELIGIBLE_MESSAGE_KEYS: Readonly<Record<string, string>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, string>, {
+    RA000603: "intake.entityId.ineligibleFlorida",
+  }),
+);
+
+// E-06 / E-07: which register codes a form may offer for one role. The backend still checks
+// every save; this only keeps the lists honest.
+// - REGISTRATION_AUTHORITY and VALIDATION_AUTHORITY: OTHER_VALIDATION_AUTHORITY_ONLY codes are
+//   left out (E-07). Without that list nothing is left out and `reason` says so.
+// - OTHER_VALIDATION_AUTHORITY: RA999999 is left out, codes not on RA_LIST are left out when
+//   RA_LIST is available (E-06), and `exclude` (codes already chosen in other rows) is left out.
+//   OVA-only codes stay: they are exactly the registers meant for this role.
+export type AuthorityRole =
+  | "REGISTRATION_AUTHORITY"
+  | "VALIDATION_AUTHORITY"
+  | "OTHER_VALIDATION_AUTHORITY";
+export interface AuthorityOptionsResult<T> {
+  readonly options: T[];
+  readonly removed: string[];
+  readonly reason: "FILTERED" | "OVA_LIST_UNAVAILABLE" | "RA_LIST_UNAVAILABLE";
+}
+export function filterAuthorityOptions<T>(
+  snapshot: IntakeListSnapshot | undefined,
+  role: AuthorityRole,
+  options: readonly T[],
+  codeOf: (option: T) => string,
+  exclude: readonly string[] = [],
+): AuthorityOptionsResult<T> {
+  const removed: string[] = [];
+  const keep = (option: T, drop: boolean) => {
+    if (drop) removed.push(codeOf(option));
+    return !drop;
+  };
+  if (role !== "OTHER_VALIDATION_AUTHORITY") {
+    const list = entry(snapshot, "OTHER_VALIDATION_AUTHORITY_ONLY");
+    if (!list) return { options: [...options], removed, reason: "OVA_LIST_UNAVAILABLE" };
+    const only = codeSet(list.rows, "ra_code");
+    return {
+      options: options.filter((option) => keep(option, only.has(codeOf(option)))),
+      removed,
+      reason: "FILTERED",
+    };
+  }
+  const raList = entry(snapshot, "RA_LIST");
+  const current = raList ? codeSet(raList.rows, "ra_code") : undefined;
+  // RA777777 and RA888888 rows name a register in text, so they may repeat (E-05 checks them).
+  const named = (code: string) => code === "RA777777" || code === "RA888888";
+  const chosen = new Set(exclude.filter((code) => !named(code)));
+  const filtered = options.filter((option) => {
+    const code = codeOf(option);
+    return keep(
+      option,
+      code === NO_REGISTRATION_AUTHORITY ||
+        chosen.has(code) ||
+        (current !== undefined && !named(code) && !current.has(code)),
+    );
+  });
+  return {
+    options: filtered,
+    removed,
+    reason: current ? "FILTERED" : "RA_LIST_UNAVAILABLE",
+  };
+}
+
 // Returns undefined when the list is missing. An empty list is a valid answer (false).
 export function isOtherValidationAuthorityOnly(
   snapshot: IntakeListSnapshot | undefined,

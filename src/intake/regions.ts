@@ -6,7 +6,7 @@
 //   downloading thousands of rows. Region codes are checked against the full list on the server.
 // - The active REGION_LEVELS list says which subdivision types (and single codes) GLEIF expects
 //   for a country (our reading of GLEIF's Region Code Helper). A row is only a proposal until
-//   compliance approves it (approved = "true"); see docs/dqc-region-levels.md.
+//   compliance approves it (approved = "true"); see backend/Docs/dqc-f2-region-level-mapping.md.
 // - A missing list is never read as "no subdivisions" or "no restriction": the answer is
 //   undefined and the rules report NOT_EVALUATED.
 //

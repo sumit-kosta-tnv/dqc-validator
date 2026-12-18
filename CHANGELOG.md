@@ -33,6 +33,71 @@
   - New message keys: `intake.common.formatHint`, `intake.postal.required`,
     `intake.entityId.formatExample`, `intake.entityId.checkDigit`, `intake.entityId.cnpjCheckDigit`.
   - Fix: `getPackageVersion()` returned "0.4.0" in the published 0.5.0.
+- DQC v3.6 F2 (A-03, A-04, A-06; A-05 is a contract only).
+  - New rules (all 1.0.0):
+    - `REGION_REQUIRED` (A-03; C000524 legal, C000525 headquarters, C000526 other and
+      transliterated): a country with ISO 3166-2 subdivisions needs a region, except IL and RU.
+    - `REGION_RECOMMENDED` (IL, RU): WARN without staff acknowledgement.
+    - `REGION_NOT_EXPECTED`: a region for a country without subdivisions.
+    - `REGION_VALID` (C000075, C000351, C000464; C000460 for a code of another country): HARD,
+      cannot be lowered. Needs the full ISO_3166_2 list, so it is NOT_EVALUATED in the browser.
+    - `REGION_LEVEL` (A-04; C000508, C000529): the region is not one of the levels the country's
+      REGION_LEVELS row expects. WARN that needs staff acknowledgement. HARD only when
+      INTAKE_SEVERITY says HARD **and** the row is `approved = "true"`; an unapproved row stays
+      WARN. The finding identity includes the mapping, so an acknowledgement does not carry over
+      to a changed mapping.
+    - `ADDRESS_ELEMENT_REPEATED` (A-03): city, postal code or region name repeated in an address
+      line. WARN without acknowledgement. The text is never changed.
+    - `ADDRESS_PLACEHOLDER` (A-06, C000440): PLACEHOLDERS values in line 2, line 3, city, postal
+      code and mail routing (not line 1). Norway: "NA" as a transliterated city is allowed.
+    - `ADDRESS_PUNCT_ONLY` (A-06, C000440): punctuation-only values, line 1 included.
+  - No local postal-to-region rule (C000508/C000529 postal ranges are GLEIF's check; A-05).
+  - New module `regions`: `subdivisionIndex`, `subdivisionCountries`,
+    `buildCountriesWithSubdivisions` (the compact country list the browser gets instead of
+    ISO_3166_2), `regionRequirement`, `regionLevelConfig`, `regionLevelsVersion`,
+    `isExpectedRegionLevel`, `regionLevelExample`, `filterRegionOptions` (level=expected|all,
+    never an empty list by mistake), `REGION_RECOMMENDED_COUNTRIES`, `MAX_SUBDIVISION_COUNTRIES`.
+  - `getIntakeFieldRequirement`: region paths give required, recommended or hidden, plus
+    `expectedTypes` and `referenceRevision`; NOT_EVALUATED without subdivision data.
+  - Lists: ISO_3166_2 is no longer sent to browsers (`client: false`). REGION_LEVELS gains optional
+    `helperText` and `approved`. Staging refuses an ISO code whose prefix is not the row's country,
+    an empty allowedTypes entry, and an allowedCodes entry that is not a subdivision of the country.
+  - Canonical `CanonicalAddress.mailRouting`; `IntakeFieldRequirement.recommended`,
+    `expectedTypes`, `referenceRevision`; `IntakeRuleIssue.identityKey`.
+  - Golden data: synthetic subdivisions and REGION_LEVELS rows; PLACEHOLDERS adds S/N, 000, NA;
+    22 new golden cases (F2-A03, F2-A04, F2-A06).
+  - 13 new English message keys (`intake.region.*`, `intake.address.*`).
+  - Test change to flag: the message-parameter allowlist test now also allows `region`,
+    `regionType`, `expectedTypes` and `value`.
+- DQC v3.6 F3 (E-06, E-07, E-08).
+  - New `ENTITY_ID_INELIGIBLE` (E-08, C000535, HARD): the registration number of the primary
+    registration authority must not match that register's INELIGIBLE_RA_FORMATS pattern (for
+    RA000603: Florida fictitious names and trademarks, `^[GTW](?:\d{5}|\d{11})$`). Runs before
+    E-01; when it matches, the format and check-digit rules give no finding for the same number.
+    Validation authorities are not checked. Message `intake.entityId.ineligibleFlorida` for
+    RA000603, otherwise `intake.entityId.ineligible`. Missing list or unusable pattern: not
+    evaluated. A lower-case value is not changed to match.
+  - New `RA_ONLY_AS_OTHER_VA` (E-07, C000528, HARD): a register on OTHER_VALIDATION_AUTHORITY_ONLY
+    is refused as registration authority and as main validation authority; it stays allowed as
+    another validation authority. An empty active list restricts nothing; a missing list is not
+    evaluated. No register code is built into the package.
+  - New `OTHER_VA_CODE_CURRENT` (E-06, C000521, HARD): every other validation authority must be on
+    the active RA_LIST. Decision 10: a code that the published record already has (trusted server
+    evidence `issuedOtherValidationAuthorities`) is a WARN that needs VLA acknowledgement. No
+    replacement code is ever suggested. Missing RA_LIST: not evaluated.
+  - New `OTHER_VA_DUPLICATE` (HARD): a register may appear once among the other validation
+    authorities (every later row is reported, with the first row number). New
+    `OTHER_VA_IS_RA999999` (HARD): RA999999 is not a supporting source. RA777777/RA888888 rows are
+    left to E-05.
+  - New helpers: `isCurrentRaCode`, `checkIneligibleEntityId`, `filterAuthorityOptions` (role-based
+    dropdown options), `gleifCheckApplicability` (when C000521/C000528/C000535 apply to a published
+    record, per workbook v1.16; never a GLEIF result).
+  - Golden data: RA_LIST (synthetic subset, RA000010 deliberately absent), an empty
+    OTHER_VALIDATION_AUTHORITY_ONLY, and INELIGIBLE_RA_FORMATS RA000603.
+  - 7 new English message keys (`intake.entityId.otherAuthority*`, `intake.entityId.ineligible*`).
+  - Test changes to flag: the message-parameter allowlist test now also allows `row`; the E3 test
+    "every other validation authority is checked on its own" now also expects the new duplicate
+    finding (stricter, not weaker).
 
 ## 0.5.0 - Published on npm
 

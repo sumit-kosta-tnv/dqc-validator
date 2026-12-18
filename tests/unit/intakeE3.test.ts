@@ -135,6 +135,9 @@ describe("E-03 required entity ID", () => {
       vla,
     );
     expect(result.hard.map((item) => [item.path, item.checks])).toEqual([
+      // F3 (E-06): RA000585 is used twice, so row 2 is also a duplicate authority (local rule,
+      // no GLEIF check).
+      ["otherValidationAuthority.1.registrationAuthorityId", []],
       ["otherValidationAuthority.1.registrationEntityId", ["C000349"]],
       ["otherValidationAuthority.2.registrationEntityId", ["C000349"]],
     ]);

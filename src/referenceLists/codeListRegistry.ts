@@ -187,6 +187,8 @@ export const CODE_LIST_DEFINITIONS: readonly CodeListDefinition[] = Object.freez
     owner: "GLEIF",
     sheetTitles: ["Ineligible RA Formats"],
     formats: workbook,
+    // DQC F3 (E-08): one pattern per register (the key); several forms of one register go into
+    // one pattern with alternatives, as RA000603 does. The columns are exactly the workbook's.
     columns: [col("registration_authority", "ra"), col("regex", "pattern")],
     key: ["registration_authority"],
     allowEmpty: false,
