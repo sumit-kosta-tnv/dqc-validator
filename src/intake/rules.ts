@@ -9,6 +9,7 @@ import { validateCheck } from "../core/validationEngine";
 import { compileListPattern, testListPattern } from "../referenceLists/listPatterns";
 import {
   ENTITY_ID_NEVER,
+  ENTITY_ID_SOMETIMES,
   NO_REGISTRATION_AUTHORITY,
   OTHER_REGISTRATION_AUTHORITY,
   checkEntityIdFormat,
@@ -23,7 +24,12 @@ import type { CheckStatus } from "../types/check.types";
 import type { DqcEntityRecord, DqcStage } from "../types/entity.types";
 import { hasFourDigitYear } from "../utils/fourDigitYear";
 import type { IntakeMessageKey } from "./messages";
-import { normalisePostalCode } from "./normalise";
+import {
+  checkElfRequestDate,
+  elfConfirmationMatches,
+  type ElfRequestEvidence,
+} from "./elfEvidence";
+import { gleifNormalized, normalisePostalCode } from "./normalise";
 import type {
   CanonicalAddress,
   CanonicalEntityPayload,
@@ -41,6 +47,10 @@ export interface IntakeRuleIssue {
   readonly value: string;
   readonly params?: Readonly<Record<string, string | number>>;
   readonly suggestion?: string;
+  // The GLEIF checks for this one finding, when they depend on the field (for example C000310
+  // for the registration authority and C000348 for the validation authority). Must be a subset
+  // of the rule's checks.
+  readonly checks?: readonly string[];
 }
 
 export interface IntakeRuleOutcome {
@@ -255,16 +265,31 @@ const postalFormat: IntakeRuleDefinition = {
 
 // ---------------------------------------------------------------------------------------------
 // Registration entity ID (E-01, E-03, E-04), from the E1 list rules.
+//
+// Each authority is a "slot": the registration authority, the primary validation authority and
+// every other validation authority. The same rule runs on each slot independently, and each
+// finding names the GLEIF check of its own slot.
+
+type SlotKind = "RA" | "VA" | "OTHER_VA";
 
 interface AuthoritySlot {
+  readonly kind: SlotKind;
   readonly prefix: string;
   readonly ra: string;
   readonly value: string;
 }
 
-function authoritySlots(payload: CanonicalEntityPayload): AuthoritySlot[] {
+// GLEIF checks per slot: [required, placeholder or punctuation, never issued].
+const SLOT_CHECKS: Readonly<Record<SlotKind, { present: string; never: string }>> = {
+  RA: { present: "C000310", never: "C000350" },
+  VA: { present: "C000348", never: "C000375" },
+  OTHER_VA: { present: "C000349", never: "C000376" },
+};
+
+function allAuthoritySlots(payload: CanonicalEntityPayload): AuthoritySlot[] {
   const slots: AuthoritySlot[] = [
     {
+      kind: "RA",
       prefix: "",
       ra: text(payload.registrationAuthorityId).trim(),
       value: text(payload.registrationEntityId),
@@ -273,6 +298,7 @@ function authoritySlots(payload: CanonicalEntityPayload): AuthoritySlot[] {
   const main = payload.validationAuthority;
   if (main && typeof main === "object") {
     slots.push({
+      kind: "VA",
       prefix: "validationAuthority.",
       ra: text(main.registrationAuthorityId).trim(),
       value: text(main.registrationEntityId),
@@ -282,16 +308,20 @@ function authoritySlots(payload: CanonicalEntityPayload): AuthoritySlot[] {
     (item, index) => {
       if (!item || typeof item !== "object") return;
       slots.push({
+        kind: "OTHER_VA",
         prefix: `otherValidationAuthority.${index}.`,
         ra: text(item.registrationAuthorityId).trim(),
         value: text(item.registrationEntityId),
       });
     },
   );
-  // RA777777 is "another validation authority", named in its own field; it has no register
-  // number rules, so the slot is not checked here.
-  return slots.filter((slot) => slot.ra !== OTHER_VALIDATION_AUTHORITY);
+  return slots;
 }
+
+// RA777777 is "another validation authority", named in its own field; it has no register
+// number rules, so the slot is not checked by the entity ID rules.
+const authoritySlots = (payload: CanonicalEntityPayload) =>
+  allAuthoritySlots(payload).filter((slot) => slot.ra !== OTHER_VALIDATION_AUTHORITY);
 
 const OTHER_VALIDATION_AUTHORITY = "RA777777";
 
@@ -310,6 +340,12 @@ const ENTITY_ID_DEPENDS = [
 const listedRegister = (slot: AuthoritySlot) =>
   !!slot.ra && slot.ra !== NO_REGISTRATION_AUTHORITY && slot.ra !== OTHER_REGISTRATION_AUTHORITY;
 
+type SlotCheck = (
+  slot: AuthoritySlot,
+  run: IntakeRunContext,
+  payload: CanonicalEntityPayload,
+) => IntakeRuleOutcome | IntakeRuleIssue | null;
+
 function entityIdRule(
   id: string,
   req: string,
@@ -317,8 +353,9 @@ function entityIdRule(
   stages: readonly IntakeStage[],
   lists: readonly string[],
   messageKeys: readonly IntakeMessageKey[],
-  check: (slot: AuthoritySlot, run: IntakeRunContext) => IntakeRuleOutcome | IntakeRuleIssue | null,
+  check: SlotCheck,
   downgradable = false,
+  defaultSeverity: IntakeSeverity = "HARD",
 ): IntakeRuleDefinition {
   return {
     id,
@@ -330,7 +367,7 @@ function entityIdRule(
     stages,
     lists,
     evidence: [],
-    defaultSeverity: "HARD",
+    defaultSeverity,
     downgradable,
     messageKeys,
     evaluate(payload, run) {
@@ -338,7 +375,7 @@ function entityIdRule(
       let evaluated = 0;
       let notEvaluated: IntakeRuleOutcome | undefined;
       for (const slot of authoritySlots(payload)) {
-        const answer = check(slot, run);
+        const answer = check(slot, run, payload);
         if (answer === null) continue;
         if ("status" in answer) {
           if (answer.status === "NOT_EVALUATED") notEvaluated = answer;
@@ -354,38 +391,46 @@ function entityIdRule(
 }
 
 const PASS: IntakeRuleOutcome = { status: "PASS" };
+const PRESENT_CHECKS = ["C000310", "C000348", "C000349"];
+const NEVER_CHECKS = ["C000350", "C000375", "C000376"];
 
+const slotIssue = (
+  slot: AuthoritySlot,
+  messageKey: IntakeMessageKey,
+  check: "present" | "never",
+): IntakeRuleIssue => ({
+  path: `${slot.prefix}registrationEntityId`,
+  messageKey,
+  value: check === "never" || present(slot.value) ? slot.value : "",
+  checks: [SLOT_CHECKS[slot.kind][check]],
+  params: { authority: slot.ra },
+});
+
+// E-03: a register that always issues numbers needs one. The name of an RA888888 register is
+// checked by the OTHER_RA_* rules below.
 const entityIdRequired = entityIdRule(
   "ENTITY_ID_REQUIRED",
   "E-03",
-  ["C000310", "C000348"],
+  PRESENT_CHECKS,
   FULL_STAGES,
   ["RA_NO_ENTITY_ID"],
-  ["intake.entityId.required", "intake.entityId.otherRegisterRequired"],
+  ["intake.entityId.required"],
   (slot, run) => {
-    if (!slot.ra || slot.ra === NO_REGISTRATION_AUTHORITY) return null;
+    if (!listedRegister(slot)) return null;
     if (present(slot.value)) return PASS;
-    if (slot.ra === OTHER_REGISTRATION_AUTHORITY)
-      return {
-        path: `${slot.prefix}registrationEntityId`,
-        messageKey: "intake.entityId.otherRegisterRequired",
-        value: "",
-      };
     const availability = getEntityIdAvailability(run.lists, slot.ra);
     if (!availability) return missingList("RA_NO_ENTITY_ID");
     if (availability !== "always") return { status: "NOT_APPLICABLE" };
-    return {
-      path: `${slot.prefix}registrationEntityId`,
-      messageKey: "intake.entityId.required",
-      value: "",
-    };
+    return slotIssue(slot, "intake.entityId.required", "present");
   },
 );
 
+// E-04: a register that never issues numbers must not have one. The backend refuses the value;
+// it never removes it on its own.
 const entityIdNotIssued = entityIdRule(
   "ENTITY_ID_NOT_ISSUED",
   "E-04",
-  ["C000350", "C000375"],
+  NEVER_CHECKS,
   FULL_STAGES,
   ["RA_NO_ENTITY_ID"],
   ["intake.entityId.notIssued"],
@@ -394,12 +439,40 @@ const entityIdNotIssued = entityIdRule(
     const availability = getEntityIdAvailability(run.lists, slot.ra);
     if (!availability) return missingList("RA_NO_ENTITY_ID");
     if (availability !== ENTITY_ID_NEVER) return PASS;
-    return {
-      path: `${slot.prefix}registrationEntityId`,
-      messageKey: "intake.entityId.notIssued",
-      value: slot.value,
-    };
+    return slotIssue(slot, "intake.entityId.notIssued", "never");
   },
+);
+
+// E-03: a register that sometimes issues numbers, with an empty number, on a corroborated
+// record that is not a fund: a staff warning that the VLA must review (fill in or acknowledge).
+const CORROBORATED = new Set(["FULLY_CORROBORATED", "PARTIALLY_CORROBORATED"]);
+const STAFF_STAGES: readonly IntakeStage[] = [
+  "VLA",
+  "PRE_CHECK",
+  "SUBMIT_TO_DQM",
+  "ISSUE",
+  "VALIDATE",
+];
+
+const entityIdSometimesMissing = entityIdRule(
+  "ENTITY_ID_SOMETIMES_MISSING",
+  "E-03",
+  PRESENT_CHECKS,
+  STAFF_STAGES,
+  ["RA_NO_ENTITY_ID"],
+  ["intake.entityId.sometimesMissing"],
+  (slot, run, payload) => {
+    if (!listedRegister(slot) || present(slot.value)) return null;
+    const sources = text(payload.registrationInfo?.validationSources).trim().toUpperCase();
+    if (!CORROBORATED.has(sources)) return null;
+    if (text(payload.entityCategory).trim().toUpperCase() === "FUND") return null;
+    const availability = getEntityIdAvailability(run.lists, slot.ra);
+    if (!availability) return missingList("RA_NO_ENTITY_ID");
+    if (availability !== ENTITY_ID_SOMETIMES) return { status: "NOT_APPLICABLE" };
+    return slotIssue(slot, "intake.entityId.sometimesMissing", "present");
+  },
+  false,
+  "WARN",
 );
 
 // Placeholder and punctuation checks also run at Fast Track start, where no register is known.
@@ -411,7 +484,7 @@ const checksValueText = (slot: AuthoritySlot) =>
 const entityIdPlaceholder = entityIdRule(
   "ENTITY_ID_PLACEHOLDER",
   "E-03",
-  ["C000310", "C000348"],
+  PRESENT_CHECKS,
   ALL_STAGES,
   ["PLACEHOLDERS"],
   ["intake.entityId.placeholder"],
@@ -420,29 +493,21 @@ const entityIdPlaceholder = entityIdRule(
     const placeholder = isPlaceholderValue(run.lists, slot.value, "registrationEntityId");
     if (placeholder === undefined) return missingList("PLACEHOLDERS");
     if (!placeholder) return PASS;
-    return {
-      path: `${slot.prefix}registrationEntityId`,
-      messageKey: "intake.entityId.placeholder",
-      value: slot.value,
-    };
+    return slotIssue(slot, "intake.entityId.placeholder", "present");
   },
 );
 
 const entityIdPunctuation = entityIdRule(
   "ENTITY_ID_PUNCTUATION",
   "E-03",
-  ["C000310", "C000348"],
+  PRESENT_CHECKS,
   ALL_STAGES,
   [],
   ["intake.entityId.punctuation"],
   (slot) => {
     if (!checksValueText(slot)) return null;
     if (!isPunctuationOnly(slot.value)) return PASS;
-    return {
-      path: `${slot.prefix}registrationEntityId`,
-      messageKey: "intake.entityId.punctuation",
-      value: slot.value,
-    };
+    return slotIssue(slot, "intake.entityId.punctuation", "present");
   },
 );
 
@@ -478,6 +543,210 @@ const entityIdFormat = entityIdRule(
     };
   },
   true,
+);
+
+// E-03 (C000349, consultation 3.6.0): the code of another validation authority is a register
+// code, never only digits. This is about the code, not the entity ID: a numeric ID is fine.
+const otherVaCodeDigitsOnly: IntakeRuleDefinition = {
+  id: "OTHER_VA_CODE_DIGITS_ONLY",
+  version: "1.0.0",
+  req: "E-03",
+  checks: ["C000349"],
+  fields: ["otherValidationAuthority[].registrationAuthorityId"],
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.otherAuthority.codeDigitsOnly"],
+  evaluate(payload) {
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    for (const slot of allAuthoritySlots(payload)) {
+      if (slot.kind !== "OTHER_VA" || !slot.ra) continue;
+      evaluated += 1;
+      if (/^\d+$/.test(gleifNormalized(slot.ra)))
+        issues.push({
+          path: `${slot.prefix}registrationAuthorityId`,
+          messageKey: "intake.otherAuthority.codeDigitsOnly",
+          value: slot.ra,
+        });
+    }
+    return outcome(issues, evaluated, {});
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// E-05: the name of a register that is not on GLEIF's list.
+//
+// Registration authority RA888888 (C000340): the existing storage and CDF mapper keep the name
+// in the entity ID field (registrationEntityId -> OtherRegistrationAuthorityID), so that field is
+// checked. Primary validation authority RA777777 or RA888888 (C000339): the name is
+// validationAuthority.otherRegistrationAuthorityId (stored otherValidationAuthorityId).
+// The checks run in a fixed order and only the first problem is reported, so one bad value gives
+// one finding.
+
+type NameProblem =
+  | "REQUIRED"
+  | "PUNCT_ONLY"
+  | "PLACEHOLDER"
+  | "LOOKS_LIKE_CODE"
+  | "DIGITS_ONLY"
+  | "EQUALS_LEGAL_NAME";
+
+interface NameTarget {
+  readonly path: string;
+  readonly value: string;
+  readonly fullChecks: boolean;
+}
+
+function registrationNameTarget(payload: CanonicalEntityPayload): NameTarget | null {
+  if (text(payload.registrationAuthorityId).trim() !== OTHER_REGISTRATION_AUTHORITY) return null;
+  return {
+    path: "registrationEntityId",
+    value: text(payload.registrationEntityId),
+    fullChecks: true,
+  };
+}
+
+function validationNameTarget(payload: CanonicalEntityPayload): NameTarget | null {
+  const main = payload.validationAuthority;
+  if (!main || typeof main !== "object") return null;
+  const ra = text(main.registrationAuthorityId).trim();
+  if (ra !== OTHER_VALIDATION_AUTHORITY && ra !== OTHER_REGISTRATION_AUTHORITY) return null;
+  return {
+    path: "validationAuthority.otherRegistrationAuthorityId",
+    value: text(main.otherRegistrationAuthorityId),
+    fullChecks: false,
+  };
+}
+
+// Returns the first problem, "UNAVAILABLE" when the Placeholders list is needed but missing,
+// or null when the name is acceptable.
+function nameProblem(
+  target: NameTarget,
+  run: IntakeRunContext,
+  payload: CanonicalEntityPayload,
+): NameProblem | "UNAVAILABLE" | null {
+  if (!present(target.value)) return "REQUIRED";
+  if (isPunctuationOnly(target.value)) return "PUNCT_ONLY";
+  const placeholder = isPlaceholderValue(run.lists, target.value, "registrationEntityId");
+  if (placeholder === undefined) return "UNAVAILABLE";
+  if (placeholder) return "PLACEHOLDER";
+  if (!target.fullChecks) return null;
+  const normalized = gleifNormalized(target.value);
+  if (/^RA\d{6}$/.test(normalized)) return "LOOKS_LIKE_CODE";
+  if (/^\d+$/.test(normalized)) return "DIGITS_ONLY";
+  if (present(payload.legalName) && normalized === gleifNormalized(payload.legalName))
+    return "EQUALS_LEGAL_NAME";
+  return null;
+}
+
+const NAME_MESSAGES: Readonly<Record<NameProblem, IntakeMessageKey>> = {
+  REQUIRED: "intake.otherAuthority.required",
+  PUNCT_ONLY: "intake.otherAuthority.punctuationOnly",
+  PLACEHOLDER: "intake.otherAuthority.placeholder",
+  LOOKS_LIKE_CODE: "intake.otherAuthority.looksLikeCode",
+  DIGITS_ONLY: "intake.otherAuthority.digitsOnly",
+  EQUALS_LEGAL_NAME: "intake.otherAuthority.equalsLegalName",
+};
+
+function nameRule(
+  id: string,
+  problem: NameProblem,
+  check: string,
+  target: (payload: CanonicalEntityPayload) => NameTarget | null,
+): IntakeRuleDefinition {
+  const registration = check === "C000340";
+  const lists = problem === "REQUIRED" || problem === "PUNCT_ONLY" ? [] : ["PLACEHOLDERS"];
+  return {
+    id,
+    version: "1.0.0",
+    req: "E-05",
+    checks: [check],
+    fields: [
+      registration ? "registrationEntityId" : "validationAuthority.otherRegistrationAuthorityId",
+    ],
+    dependsOn: registration
+      ? ["registrationAuthorityId", ...(problem === "EQUALS_LEGAL_NAME" ? ["legalName"] : [])]
+      : ["validationAuthority.registrationAuthorityId"],
+    stages: FULL_STAGES,
+    lists,
+    evidence: [],
+    defaultSeverity: "HARD",
+    downgradable: false,
+    messageKeys: [NAME_MESSAGES[problem]],
+    evaluate(payload, run) {
+      const found = target(payload);
+      if (!found) return { status: "NOT_APPLICABLE" };
+      const answer = nameProblem(found, run, payload);
+      if (answer === "UNAVAILABLE")
+        return problem === "PLACEHOLDER" ? missingList("PLACEHOLDERS") : { status: "PASS" };
+      if (answer !== problem) return { status: "PASS", listVersions: versions(run, lists) };
+      return {
+        status: "FAIL",
+        listVersions: versions(run, lists),
+        issues: [
+          {
+            path: found.path,
+            messageKey: NAME_MESSAGES[problem],
+            value: problem === "REQUIRED" ? "" : found.value,
+          },
+        ],
+      };
+    },
+  };
+}
+
+const otherRaRequired = nameRule(
+  "OTHER_RA_REQUIRED",
+  "REQUIRED",
+  "C000340",
+  registrationNameTarget,
+);
+const otherRaPunctOnly = nameRule(
+  "OTHER_RA_PUNCT_ONLY",
+  "PUNCT_ONLY",
+  "C000340",
+  registrationNameTarget,
+);
+const otherRaPlaceholder = nameRule(
+  "OTHER_RA_PLACEHOLDER",
+  "PLACEHOLDER",
+  "C000340",
+  registrationNameTarget,
+);
+const otherRaLooksLikeCode = nameRule(
+  "OTHER_RA_LOOKS_LIKE_CODE",
+  "LOOKS_LIKE_CODE",
+  "C000340",
+  registrationNameTarget,
+);
+const otherRaDigitsOnly = nameRule(
+  "OTHER_RA_DIGITS_ONLY",
+  "DIGITS_ONLY",
+  "C000340",
+  registrationNameTarget,
+);
+const otherRaEqualsLegalName = nameRule(
+  "OTHER_RA_EQUALS_LEGAL_NAME",
+  "EQUALS_LEGAL_NAME",
+  "C000340",
+  registrationNameTarget,
+);
+const otherVaRequired = nameRule("OTHER_VA_REQUIRED", "REQUIRED", "C000339", validationNameTarget);
+const otherVaPunctOnly = nameRule(
+  "OTHER_VA_PUNCT_ONLY",
+  "PUNCT_ONLY",
+  "C000339",
+  validationNameTarget,
+);
+const otherVaPlaceholder = nameRule(
+  "OTHER_VA_PLACEHOLDER",
+  "PLACEHOLDER",
+  "C000339",
+  validationNameTarget,
 );
 
 // ---------------------------------------------------------------------------------------------
@@ -665,6 +934,164 @@ const legalFormOtherNamePlaceholder: IntakeRuleDefinition = {
   },
 };
 
+// L-02 (C000343): the text must contain a letter. A punctuation-only value or a placeholder is
+// reported by the rule above, so it is not reported here again.
+const LETTER = /\p{L}/u;
+
+const legalFormTextNoLetters: IntakeRuleDefinition = {
+  id: "LEGAL_FORM_TEXT_NO_LETTERS",
+  version: "1.0.0",
+  req: "L-02",
+  checks: ["C000343"],
+  fields: ["otherEntityLegalFormName"],
+  dependsOn: ["entityLegalFormCode"],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.legalForm.noLetters"],
+  evaluate(payload, run) {
+    const value = text(payload.otherEntityLegalFormName);
+    if (!otherElf(payload) || !present(value)) return { status: "NOT_APPLICABLE" };
+    if (isPunctuationOnly(value)) return { status: "NOT_APPLICABLE" };
+    if (isPlaceholderValue(run.lists, value, "otherLegalForm") === true)
+      return { status: "NOT_APPLICABLE" };
+    if (LETTER.test(value)) return { status: "PASS" };
+    return {
+      status: "FAIL",
+      issues: [
+        { path: "otherEntityLegalFormName", messageKey: "intake.legalForm.noLetters", value },
+      ],
+    };
+  },
+};
+
+// L-02 (C000343): the text must not be the legal name (GLEIF normalized). The only exception is
+// written in the check: legal name TRUST with legal form text TRUST.
+const legalFormTextEqualsLegalName: IntakeRuleDefinition = {
+  id: "LEGAL_FORM_TEXT_EQUALS_LEGAL_NAME",
+  version: "1.0.0",
+  req: "L-02",
+  checks: ["C000343"],
+  fields: ["otherEntityLegalFormName"],
+  dependsOn: ["entityLegalFormCode", "legalName"],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.legalForm.equalsLegalName"],
+  evaluate(payload) {
+    const value = text(payload.otherEntityLegalFormName);
+    if (!otherElf(payload) || !present(value) || !present(payload.legalName))
+      return { status: "NOT_APPLICABLE" };
+    const form = gleifNormalized(value);
+    const name = gleifNormalized(payload.legalName);
+    if (!form || form !== name || form === "TRUST") return { status: "PASS" };
+    return {
+      status: "FAIL",
+      issues: [
+        { path: "otherEntityLegalFormName", messageKey: "intake.legalForm.equalsLegalName", value },
+      ],
+    };
+  },
+};
+
+// L-02 / L-01 rule 3: with a listed ELF code the legal form text must be empty.
+const legalFormTextNotExpected: IntakeRuleDefinition = {
+  id: "LEGAL_FORM_TEXT_NOT_EXPECTED",
+  version: "1.0.0",
+  req: "L-02",
+  checks: [],
+  fields: ["otherEntityLegalFormName"],
+  dependsOn: ["entityLegalFormCode"],
+  stages: FULL_STAGES.filter((stage) => stage !== "DRAFT"),
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.legalForm.notExpected"],
+  evaluate(payload) {
+    const code = text(payload.entityLegalFormCode).trim();
+    const value = text(payload.otherEntityLegalFormName);
+    if (!code || otherElf(payload) || !present(value)) return { status: "NOT_APPLICABLE" };
+    return {
+      status: "FAIL",
+      issues: [
+        { path: "otherEntityLegalFormName", messageKey: "intake.legalForm.notExpected", value },
+      ],
+    };
+  },
+};
+
+// L-02: ELF 8888 needs the date of the request to GLEIF and a DQM confirmation that the text is
+// the one in the request. Issue stage only. The backend supplies context.evidence.elfRequest
+// (null when nothing is recorded); when it does not, the rule cannot run (fail closed).
+const elfRequestEvidence: IntakeRuleDefinition = {
+  id: "ELF_REQUEST_EVIDENCE",
+  version: "1.0.0",
+  req: "L-02",
+  checks: [],
+  fields: ["elfRequestDate"],
+  dependsOn: ["entityLegalFormCode", "otherEntityLegalFormName"],
+  stages: ["ISSUE"],
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: [
+    "intake.legalForm.elfRequestDateMissing",
+    "intake.legalForm.elfRequestDateFuture",
+    "intake.legalForm.elfConfirmationRequired",
+  ],
+  evaluate(payload, run) {
+    if (text(payload.entityLegalFormCode).trim() !== "8888") return { status: "NOT_APPLICABLE" };
+    const evidence = run.context.evidence;
+    if (!evidence || !Object.prototype.hasOwnProperty.call(evidence, "elfRequest"))
+      return {
+        status: "NOT_EVALUATED",
+        unavailable: "MISSING_EVIDENCE",
+        reason: "The ELF request evidence was not supplied.",
+      };
+    const record = evidence["elfRequest"] as ElfRequestEvidence | null;
+    const date = record?.date;
+    const path = "elfRequestDate";
+    if (!date)
+      return {
+        status: "FAIL",
+        issues: [{ path, messageKey: "intake.legalForm.elfRequestDateMissing", value: "" }],
+      };
+    const checked = checkElfRequestDate(date, run.now);
+    if (checked !== "OK")
+      return {
+        status: "FAIL",
+        issues: [
+          {
+            path,
+            messageKey:
+              checked === "FUTURE"
+                ? "intake.legalForm.elfRequestDateFuture"
+                : "intake.legalForm.elfRequestDateMissing",
+            value: String(date),
+          },
+        ],
+      };
+    if (!elfConfirmationMatches(record, "8888", text(payload.otherEntityLegalFormName)))
+      return {
+        status: "FAIL",
+        issues: [
+          {
+            path: "otherEntityLegalFormName",
+            messageKey: "intake.legalForm.elfConfirmationRequired",
+            value: text(payload.otherEntityLegalFormName),
+          },
+        ],
+      };
+    return { status: "PASS" };
+  },
+};
+
 // ---------------------------------------------------------------------------------------------
 // D-08: no year that starts with 0 (C000394). Checks the raw value, before any parsing.
 
@@ -739,8 +1166,23 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   entityIdPlaceholder,
   entityIdPunctuation,
   entityIdFormat,
+  entityIdSometimesMissing,
+  otherVaCodeDigitsOnly,
+  otherRaRequired,
+  otherRaPunctOnly,
+  otherRaPlaceholder,
+  otherRaLooksLikeCode,
+  otherRaDigitsOnly,
+  otherRaEqualsLegalName,
+  otherVaRequired,
+  otherVaPunctOnly,
+  otherVaPlaceholder,
   legalFormOtherNameRequired,
   legalFormOtherNamePlaceholder,
+  legalFormTextNoLetters,
+  legalFormTextEqualsLegalName,
+  legalFormTextNotExpected,
+  elfRequestEvidence,
   dateYear,
 ]);
 

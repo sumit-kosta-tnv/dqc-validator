@@ -268,7 +268,12 @@ describe("evaluateEntity", () => {
     const result = evaluateEntity(
       {
         ...valid,
-        validationAuthority: { registrationAuthorityId: "RA777777", registrationEntityId: "" },
+        // E3: the name of the authority is required (C000339), so the fixture names it.
+        validationAuthority: {
+          registrationAuthorityId: "RA777777",
+          registrationEntityId: "",
+          otherRegistrationAuthorityId: "Example Supervisory Register",
+        },
       },
       lists,
       { ...context, channel: "VLA", stage: "VLA", actorType: "STAFF" },
@@ -461,7 +466,7 @@ describe("messages (P-05)", () => {
       const text = INTAKE_MESSAGES_EN[key];
       expect(text).not.toMatch(/C\d{6}|\^|\\d|\$\{/);
       for (const name of messageParameterNames(text))
-        expect(["country", "example", "suggestion"]).toContain(name);
+        expect(["country", "example", "suggestion", "authority"]).toContain(name);
     }
   });
 

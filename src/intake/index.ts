@@ -6,3 +6,4 @@ export type { IntakeRuleDefinition, IntakeRuleIssue, IntakeRuleOutcome } from ".
 export * from "./engine";
 export { toDqcRecord } from "./canonical";
 export * from "./golden";
+export * from "./elfEvidence";

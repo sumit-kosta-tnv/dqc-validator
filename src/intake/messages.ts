@@ -27,6 +27,23 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
   "intake.entityId.punctuation": "The registration number cannot be only punctuation or symbols.",
   "intake.entityId.format":
     "The registration number does not match the format used by this register.",
+  "intake.entityId.sometimesMissing":
+    "Check whether this register has issued a number for the entity. If no number exists, record your review before continuing.",
+  "intake.entityId.cleared":
+    "{{authority}} does not issue a registration number for this purpose, so the number has been removed.",
+  "intake.otherAuthority.required":
+    "Enter the name of the register, for example Registro Mercantil de Madrid.",
+  "intake.otherAuthority.placeholder":
+    "Enter the actual name of the register, not a placeholder or an abbreviation such as N/A.",
+  "intake.otherAuthority.punctuationOnly":
+    "The name of the register cannot be only punctuation or symbols.",
+  "intake.otherAuthority.looksLikeCode":
+    "Enter the name of the register, not a registration authority code such as RA000123.",
+  "intake.otherAuthority.digitsOnly": "Enter the name of the register, not a number.",
+  "intake.otherAuthority.equalsLegalName":
+    "Enter the name of the register, not the legal name of the entity.",
+  "intake.otherAuthority.codeDigitsOnly":
+    "The validation authority code cannot be only digits. Select a registration authority code.",
   "intake.name.required": "Enter the legal name of the entity.",
   "intake.name.placeholder": "Enter the actual legal name, not a placeholder or only punctuation.",
   "intake.legalForm.otherNameRequired":
@@ -34,6 +51,17 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
   "intake.legalForm.placeholder": "Enter the actual name of the legal form, not a placeholder.",
   "intake.legalForm.punctuation":
     "The name of the legal form cannot be only punctuation or symbols.",
+  "intake.legalForm.noLetters":
+    "Write the name of the legal form, for example Unincorporated association. It must contain letters.",
+  "intake.legalForm.equalsLegalName":
+    "Write the name of the legal form, not the legal name of the entity.",
+  "intake.legalForm.notExpected":
+    "Remove the legal form name. It is only used when the legal form is not on the list (8888 or 9999).",
+  "intake.legalForm.elfRequestDateMissing":
+    "Record the date of the ELF request sent to GLEIF before issuing this LEI.",
+  "intake.legalForm.elfRequestDateFuture": "The date of the ELF request cannot be in the future.",
+  "intake.legalForm.elfConfirmationRequired":
+    "Confirm that the legal form text matches the request sent to GLEIF before issuing this LEI.",
   "intake.category.required": "Select the entity category.",
   "intake.date.year": "Enter a date with a four-digit year that does not start with 0.",
 } as const);

@@ -51,6 +51,9 @@ export interface CanonicalName {
 
 export interface CanonicalAuthority {
   readonly registrationAuthorityId?: string;
+  // The free-text name of an authority that is not on GLEIF's list (RA888888, or RA777777 for a
+  // validation authority). For the registration authority the stored and CDF field is the entity
+  // ID field (see canonical.ts), so adapters may leave this empty there.
   readonly otherRegistrationAuthorityId?: string;
   readonly registrationEntityId?: string;
 }
@@ -77,6 +80,8 @@ export interface CanonicalRelationship {
 
 export interface CanonicalRegistrationInfo {
   readonly registrationStatus?: string;
+  // ENTITY_SUPPLIED_ONLY, PARTIALLY_CORROBORATED or FULLY_CORROBORATED (E-03 Sometimes warning).
+  readonly validationSources?: string;
   readonly initialRegistrationDate?: string;
   readonly lastUpdateDate?: string;
   readonly nextRenewalDate?: string;

@@ -1,6 +1,6 @@
 {
   "name": "@sumitkostatnv/dqc-validator",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Framework-independent GLEIF DQC validation engine for TNV-LEI applications.",
   "license": "UNLICENSED",
   "private": false,

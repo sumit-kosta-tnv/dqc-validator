@@ -238,7 +238,7 @@ function run(
           messageKey: issue.messageKey,
           params: { ...(issue.params ?? {}) },
           ...(issue.suggestion ? { suggestion: issue.suggestion } : {}),
-          checks: [...rule.checks],
+          checks: [...(issue.checks ?? rule.checks)],
           ...(severity === "WARN" ? { needsStaffAck: true } : {}),
           value: issue.value,
           identity: intakeFindingIdentity(rule.id, issue.path, issue.value),
@@ -350,6 +350,16 @@ export function getIntakeFieldRequirement(
         }
       : { ...none, hidden: !other };
   }
+  if (path === "validationAuthority.otherRegistrationAuthorityId") {
+    const code =
+      typeof data.validationAuthority?.registrationAuthorityId === "string"
+        ? data.validationAuthority.registrationAuthorityId.trim()
+        : "";
+    const other = code === "RA777777" || code === OTHER_REGISTRATION_AUTHORITY;
+    return other
+      ? { required: true, hidden: false, rules: ["OTHER_VA_REQUIRED"], status: "KNOWN" }
+      : { ...none, hidden: true };
+  }
   const match = ENTITY_ID_PATHS.exec(path);
   if (!match || context.stage === "FAST_TRACK_START") return none;
   const slot =
@@ -362,8 +372,11 @@ export function getIntakeFieldRequirement(
     typeof slot?.registrationAuthorityId === "string" ? slot.registrationAuthorityId.trim() : "";
   if (!ra) return none;
   if (ra === NO_REGISTRATION_AUTHORITY) return { ...none, hidden: true };
-  if (ra === OTHER_REGISTRATION_AUTHORITY)
-    return { required: true, hidden: false, rules: ["ENTITY_ID_REQUIRED"], status: "KNOWN" };
+  // RA888888 as registration authority: this field holds the name of the register (E-05).
+  // RA777777 or RA888888 as a validation authority: the name has its own field, so no ID.
+  if (ra === OTHER_REGISTRATION_AUTHORITY && match[1] === "registrationEntityId")
+    return { required: true, hidden: false, rules: ["OTHER_RA_REQUIRED"], status: "KNOWN" };
+  if (ra === OTHER_REGISTRATION_AUTHORITY || ra === "RA777777") return { ...none, hidden: true };
   const availability = getEntityIdAvailability(lists, ra);
   if (!availability) return { ...none, status: "NOT_EVALUATED" };
   if (availability === "never")

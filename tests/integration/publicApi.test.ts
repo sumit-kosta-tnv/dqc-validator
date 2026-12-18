@@ -4,7 +4,7 @@ import { context } from "../fixtures/rules";
 
 describe("public API", () => {
   it("exports version and fail-closed validation", () => {
-    expect(getPackageVersion()).toBe("0.2.0");
+    expect(getPackageVersion()).toBe("0.4.0");
     expect(validate({}, context).complete).toBe(false);
   });
 });

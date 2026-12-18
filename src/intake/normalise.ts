@@ -17,6 +17,15 @@ export function normaliseText(value: string): string {
   return value.replace(SPACE_LIKE, " ").trim();
 }
 
+// GLEIF $NORMALIZED comparison value: no spaces, no punctuation or symbols, capital letters.
+// Accents stay. Used only to compare two values; never stored or shown instead of the entry.
+// Input longer than 2000 characters is cut first, so the work stays small.
+const NOT_COMPARED = /[\p{P}\p{S}\p{Z}\s]+/gu;
+export function gleifNormalized(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.slice(0, 2000).replace(NOT_COMPARED, "").toUpperCase();
+}
+
 export function normalisePostalCode(value: string): string {
   return normaliseText(value).replace(/ {2,}/g, " ").toUpperCase();
 }
