@@ -1,6 +1,74 @@
 # Changelog
 
-## 0.6.0 - Ready to publish (not yet on npm)
+## 0.8.0 - Ready to publish (not yet on npm)
+
+- DQC v3.6 F7 (D-09): entity creation date future-date validation.
+  - New `creationDate` module (UTC only, no local-time methods, no cached clock):
+    `MAX_CREATION_DATE_FUTURE_DAYS` (30), `utcCalendarDay`, `addUtcDays`, `parseCreationDate`
+    (strict: "YYYY-MM-DD" or a full ISO timestamp with Z or an offset; impossible days are refused,
+    never rolled over), `maximumCreationDate(now)` (for date pickers) and `checkCreationDate`.
+  - Precision: a date-only value is compared as a calendar day with the UTC day of the reference
+    time; a timestamp is compared exactly (never truncated). The limit is inclusive.
+  - New rules (all 1.0.0, HARD/WARN fixed: not downgradable by INTAKE_SEVERITY, every stage but
+    FAST_TRACK_START):
+    - `CREATION_DATE_TOO_FAR_AHEAD` (D-09, C000355, HARD): more than 30 days after the reference
+      time. Params `enteredDate`, `referenceDate`, `maximumDate`, `maximumFutureDays`.
+    - `CREATION_DATE_IN_FUTURE` (D-09, C000355, WARN with staff acknowledgement): after the
+      reference time but within 30 days. The identity holds the entered value only, never the
+      current time, so the warning keeps its fingerprint until the value changes.
+    - `CREATION_DATE_INVALID` (D-09, HARD): a value with a valid four-digit year that is not a
+      real date or timestamp. A value without a four-digit year is left to `DATE_YEAR` (D-08).
+  - The reference time is always `context.now` (the caller's trusted clock); without it the rules
+    are not evaluated (MISSING_EVIDENCE), never passed.
+  - The C000355 record evaluators 3.0.1 (Report, FUND excluded) and 3.1.0 (Consultation) are
+    unchanged and still use the file's ContentDate.
+  - 3 new English message keys (`intake.creationDate.tooFarAhead`, `intake.creationDate.future`,
+    `intake.creationDate.invalid`).
+  - Behaviour change: an entity creation date more than 30 days ahead, or an impossible calendar
+    day, is now refused in ENFORCE (it was accepted before).
+  - Fix: `getPackageVersion()` returned "0.6.0" in the published 0.7.0.
+
+## 0.7.0 - Published on npm
+
+- DQC v3.6 F6 (T-05, T-06): address language and legal form characters.
+  - New rules (all 1.0.0, all downgradable by INTAKE_SEVERITY):
+    - `ADDRESS_LOCAL_LANGUAGE` (T-05, C000519, WARN with staff acknowledgement): a legal or
+      headquarters address in BG, GE, KH, KR, MK, RU, TH, UA or VN whose language tag is not the
+      country's language (ADDRESS_LANGUAGE_BY_COUNTRY), a regional language (REGIONAL_LANGUAGES) or
+      a local alias of one of them. Compared in lower case; the stored tag is never changed. The
+      identity holds the country, the accepted codes and the address text, so a changed address is
+      a new warning.
+    - `LANGUAGE_TAG_PRESENT` (T-05 rule 4, C000334, HARD): legal name, legal and headquarters
+      address, other and transliterated addresses, other and transliterated names need a language
+      tag when the value is given. Not at DRAFT.
+    - `LEGAL_FORM_SCRIPT` (T-06, C000536, HARD): every character of `otherEntityLegalFormName` must
+      be in the range of the legal address language or in the GLEIF punctuation row
+      (LANGUAGE_CHARACTERS). Not applicable without a letter, without a tag, or for a language not
+      on the list. Missing or unusable list: not evaluated, never a pass.
+  - New `languages` module: `parseUnicodeRanges` (strict grammar, no regular expression is ever
+    built from list text; merged sorted ranges with binary search), `buildLanguageCharacters`,
+    `prepareLanguageCharacters` (cached per list snapshot), `checkLegalFormCharacters`,
+    `parseLanguageAliases`, `addressLanguageFor`, `getAddressLanguageRecommendation` (shared
+    preselection policy: AUTOMATIC / MANUAL / LOADED origins), `languageKey`, and the limits
+    `MAX_UNICODE_RANGE_LENGTH`, `MAX_UNICODE_RANGE_TOKENS`, `MAX_LEGAL_FORM_SCRIPT_INPUT`,
+    `MAX_INVALID_CHARACTERS`, `PUNCTUATION_LANGUAGE_CODE`.
+  - New local workbook evaluators (never a GLEIF result): `evaluateC000519(record, lists)` (3.1.0)
+    and `evaluateC000536(record, lists)` (3.0.0). A pass that needs a local alias, letter-case
+    folding or the punctuation row is NEEDS_VERIFICATION.
+  - Lists: ADDRESS_LANGUAGE_BY_COUNTRY gains an optional `aliases` column ("ba=bak|cv=chv");
+    its `language` must be a plain 2-3 letter code. LANGUAGE_CHARACTERS staging now refuses an
+    unparsable `unicode_range` (reversed, above U+10FFFF, surrogates, bad token, too long) and a
+    list without exactly one `punct` row. Package 0.5.0 refuses the `aliases` column: stage that
+    column only after this version is installed.
+  - Golden data: LANGUAGE_CHARACTERS 2.8.2 subset (real GLEIF ranges for 15 languages and punct),
+    ADDRESS_LANGUAGE_BY_COUNTRY, REGIONAL_LANGUAGES, `INTAKE_GOLDEN_ADDRESS_LANGUAGE`; golden
+    addresses now carry a language tag.
+  - 5 new English message keys (`intake.address.localLanguage`, `localLanguageRegional`,
+    `languageRecommended`, `intake.language.tagRequired`, `intake.legalForm.scriptMismatch`).
+  - Behaviour change: payloads without language tags on given names or addresses are now refused
+    in ENFORCE (they were accepted before).
+
+## 0.6.0 - Published on npm
 
 - DQC v3.6 F1 (A-01, A-02, E-01, E-02).
   - `POSTAL_FORMAT` 1.1.0 (A-01): now also checks transliterated addresses. Each finding names its
@@ -149,43 +217,6 @@
   - Golden data: PLACEHOLDERS gains "NOT AVAILABLE".
   - 3 new English message keys (`intake.name.successorPlaceholder`, `successorPunctuationOnly`,
     `alternativeEqualsPrevious`).
-- DQC v3.6 F6 (T-05, T-06): address language and legal form characters.
-  - New rules (all 1.0.0, all downgradable by INTAKE_SEVERITY):
-    - `ADDRESS_LOCAL_LANGUAGE` (T-05, C000519, WARN with staff acknowledgement): a legal or
-      headquarters address in BG, GE, KH, KR, MK, RU, TH, UA or VN whose language tag is not the
-      country's language (ADDRESS_LANGUAGE_BY_COUNTRY), a regional language (REGIONAL_LANGUAGES) or
-      a local alias of one of them. Compared in lower case; the stored tag is never changed. The
-      identity holds the country, the accepted codes and the address text, so a changed address is
-      a new warning.
-    - `LANGUAGE_TAG_PRESENT` (T-05 rule 4, C000334, HARD): legal name, legal and headquarters
-      address, other and transliterated addresses, other and transliterated names need a language
-      tag when the value is given. Not at DRAFT.
-    - `LEGAL_FORM_SCRIPT` (T-06, C000536, HARD): every character of `otherEntityLegalFormName` must
-      be in the range of the legal address language or in the GLEIF punctuation row
-      (LANGUAGE_CHARACTERS). Not applicable without a letter, without a tag, or for a language not
-      on the list. Missing or unusable list: not evaluated, never a pass.
-  - New `languages` module: `parseUnicodeRanges` (strict grammar, no regular expression is ever
-    built from list text; merged sorted ranges with binary search), `buildLanguageCharacters`,
-    `prepareLanguageCharacters` (cached per list snapshot), `checkLegalFormCharacters`,
-    `parseLanguageAliases`, `addressLanguageFor`, `getAddressLanguageRecommendation` (shared
-    preselection policy: AUTOMATIC / MANUAL / LOADED origins), `languageKey`, and the limits
-    `MAX_UNICODE_RANGE_LENGTH`, `MAX_UNICODE_RANGE_TOKENS`, `MAX_LEGAL_FORM_SCRIPT_INPUT`,
-    `MAX_INVALID_CHARACTERS`, `PUNCTUATION_LANGUAGE_CODE`.
-  - New local workbook evaluators (never a GLEIF result): `evaluateC000519(record, lists)` (3.1.0)
-    and `evaluateC000536(record, lists)` (3.0.0). A pass that needs a local alias, letter-case
-    folding or the punctuation row is NEEDS_VERIFICATION.
-  - Lists: ADDRESS_LANGUAGE_BY_COUNTRY gains an optional `aliases` column ("ba=bak|cv=chv");
-    its `language` must be a plain 2-3 letter code. LANGUAGE_CHARACTERS staging now refuses an
-    unparsable `unicode_range` (reversed, above U+10FFFF, surrogates, bad token, too long) and a
-    list without exactly one `punct` row. Package 0.5.0 refuses the `aliases` column: stage that
-    column only after this version is installed.
-  - Golden data: LANGUAGE_CHARACTERS 2.8.2 subset (real GLEIF ranges for 15 languages and punct),
-    ADDRESS_LANGUAGE_BY_COUNTRY, REGIONAL_LANGUAGES, `INTAKE_GOLDEN_ADDRESS_LANGUAGE`; golden
-    addresses now carry a language tag.
-  - 5 new English message keys (`intake.address.localLanguage`, `localLanguageRegional`,
-    `languageRecommended`, `intake.language.tagRequired`, `intake.legalForm.scriptMismatch`).
-  - Behaviour change: payloads without language tags on given names or addresses are now refused
-    in ENFORCE (they were accepted before).
 
 ## 0.5.0 - Published on npm
 
