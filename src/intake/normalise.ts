@@ -116,6 +116,23 @@ export function normalisePayload(payload: CanonicalEntityPayload): {
       out[key] = normaliseList(out[key], [["name", "text"]], key, changes);
     }
   }
+  // DQC F5 (N-01): successor names get the same space tidy-up as other names.
+  if (Object.prototype.hasOwnProperty.call(payload, "events")) {
+    out["events"] = normaliseList(
+      out["events"],
+      [["successorEntityName", "text"]],
+      "events",
+      changes,
+    );
+  }
+  if (Object.prototype.hasOwnProperty.call(payload, "successorEntity")) {
+    out["successorEntity"] = normaliseFields(
+      out["successorEntity"],
+      [["name", "text"]],
+      "successorEntity.",
+      changes,
+    );
+  }
   if (Object.prototype.hasOwnProperty.call(payload, "validationAuthority")) {
     out["validationAuthority"] = normaliseFields(
       out["validationAuthority"],

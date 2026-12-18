@@ -96,6 +96,7 @@ export const INTAKE_GOLDEN_LISTS: IntakeListSnapshot = Object.freeze({
       rows: [
         { Placeholders: "N/A", Applicable_for_OtherLegalForm: "yes" },
         { Placeholders: "UNKNOWN", Applicable_for_OtherLegalForm: "yes" },
+        { Placeholders: "NOT AVAILABLE", Applicable_for_OtherLegalForm: "yes" },
         { Placeholders: "000000", Applicable_for_OtherLegalForm: "no" },
         // Workbook Placeholders v1.4.0 values used by the F2 address cases.
         { Placeholders: "S/N", Applicable_for_OtherLegalForm: "yes" },

@@ -14,7 +14,12 @@
 //   RegistrationAuthority or RegistrationAuthorityEntityID is absent, or the authority is not on
 //   the ineligible list.
 
-import { checkIneligibleEntityId, type IntakeListSnapshot } from "../referenceLists/referenceRules";
+import {
+  checkIneligibleEntityId,
+  isPlaceholderValue,
+  isPunctuationOnly,
+  type IntakeListSnapshot,
+} from "../referenceLists/referenceRules";
 import { getAllowedLegalFormsForEntityId } from "./legalForms";
 import type { CanonicalEntityPayload } from "./types";
 
@@ -28,7 +33,8 @@ const notApplicable = (reason: string): GleifApplicability => ({
   status: "NOT_APPLICABLE",
   reason,
 });
-const present = (value: unknown) => typeof value === "string" && value.trim() !== "";
+const present = (value: unknown): value is string =>
+  typeof value === "string" && value.trim() !== "";
 
 export const F3_GLEIF_CHECKS = ["C000521", "C000528", "C000535"] as const;
 export type F3GleifCheck = (typeof F3_GLEIF_CHECKS)[number];
@@ -114,4 +120,186 @@ export function gleifLegalFormCheckApplicability(
       ? "RegistrationAuthorityEntityID matches no pattern for this country."
       : "LegalJurisdiction (country part) is not in scope of the check.",
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// DQC v3.6 F5: a local reading of GLEIF checks C000462 and C000527 on a PUBLISHED record, exactly
+// as workbook v1.16 states them. It is kept apart from the local intake rules
+// (SUCCESSOR_NAME_PLACEHOLDER, SUCCESSOR_NAME_PUNCT_ONLY, ALT_NAME_EQUALS_PREVIOUS), which run on
+// every editable application whatever its status. The result is a local evaluation
+// (source LOCAL_WORKBOOK_EVALUATION). It is never a GLEIF Pre-Check result and must not be stored
+// or shown as one. NEEDS_VERIFICATION means the workbook does not give one clear answer.
+
+export type WorkbookEvaluationStatus =
+  | "PASS"
+  | "FAIL"
+  | "NOT_APPLICABLE"
+  | "NOT_EVALUATED"
+  | "NEEDS_VERIFICATION";
+
+export interface WorkbookEvaluation {
+  readonly check: string;
+  readonly version: string;
+  readonly tag: "Report" | "Consultation";
+  readonly maturity: "EXCELLENT" | "EXPECTED";
+  readonly source: "LOCAL_WORKBOOK_EVALUATION";
+  readonly status: WorkbookEvaluationStatus;
+  readonly reason?: string;
+  // Canonical paths of the values that fail.
+  readonly failedPaths?: readonly string[];
+}
+
+const upper = (value: unknown) => (typeof value === "string" ? value.trim().toUpperCase() : "");
+
+// C000462: two versions in workbook v1.16 with the same precondition, condition and expected
+// results: 3.0.2 (Report) and 3.2.0 (Consultation), both EXCELLENT.
+export const C000462_VERSIONS = { "3.0.2": "Report", "3.2.0": "Consultation" } as const;
+export type C000462Version = keyof typeof C000462_VERSIONS;
+export const SUCCESSOR_NAME_XPATH =
+  "/lei:LEIData/lei:LEIRecords/lei:LEIRecord/lei:Entity/lei:SuccessorEntity/lei:SuccessorEntityName";
+const C000462_STATUSES = new Set(["ISSUED", "LAPSED", "RETIRED"]);
+const MAX_WORKBOOK_ITEMS = 500;
+
+// Whether one event names the SuccessorEntityName XPath among its affected fields. The stored
+// value is one text; the XPath must appear as a whole entry (not as the start of a longer path).
+function eventAffectsSuccessorName(affectedFields: unknown): boolean {
+  if (typeof affectedFields !== "string" || !affectedFields) return false;
+  const text = affectedFields.slice(0, 20000);
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(SUCCESSOR_NAME_XPATH, from);
+    if (at < 0) return false;
+    const next = text.charAt(at + SUCCESSOR_NAME_XPATH.length);
+    if (!/[A-Za-z0-9_:/[@]/.test(next)) return true;
+    from = at + 1;
+  }
+}
+
+export function evaluateC000462(
+  version: C000462Version,
+  record: CanonicalEntityPayload,
+  lists?: IntakeListSnapshot,
+): WorkbookEvaluation {
+  const base = {
+    check: "C000462",
+    version,
+    tag: C000462_VERSIONS[version],
+    maturity: "EXCELLENT",
+    source: "LOCAL_WORKBOOK_EVALUATION",
+  } as const;
+  const status = upper(record.registrationInfo?.registrationStatus);
+  if (!C000462_STATUSES.has(status))
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: `RegistrationStatus is ${status || "absent"}.`,
+    };
+  const values: { path: string; value: string }[] = [];
+  const recordName = record.successorEntity?.name;
+  if (present(recordName)) values.push({ path: "successorEntity.name", value: recordName });
+  const events = Array.isArray(record.events) ? record.events.slice(0, MAX_WORKBOOK_ITEMS) : [];
+  let applicableEvents = 0;
+  events.forEach((event, index) => {
+    if (!event || !eventAffectsSuccessorName(event.affectedFields)) return;
+    applicableEvents += 1;
+    if (present(event.successorEntityName))
+      values.push({
+        path: `events.${index}.successorEntityName`,
+        value: event.successorEntityName,
+      });
+  });
+  if (!present(recordName) && applicableEvents === 0)
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: "No SuccessorEntityName and no event with the SuccessorEntityName affected field.",
+    };
+  const failedPaths: string[] = [];
+  for (const { path, value } of values) {
+    if (isPunctuationOnly(value)) {
+      failedPaths.push(path);
+      continue;
+    }
+    const placeholder = isPlaceholderValue(lists, value, "successorName");
+    if (placeholder === undefined)
+      return {
+        ...base,
+        status: "NOT_EVALUATED",
+        reason: "The PLACEHOLDERS list is not available.",
+      };
+    if (placeholder) failedPaths.push(path);
+  }
+  return failedPaths.length
+    ? { ...base, status: "FAIL", failedPaths }
+    : { ...base, status: "PASS" };
+}
+
+// C000527 3.1.0 (Consultation, EXPECTED). The requirements cite 3.0.0, which is not in workbook
+// v1.16; only 3.1.0 is evaluated here.
+// - Precondition: RegistrationStatus $MUTABLE (ISSUED, LAPSED, PENDING_TRANSFER,
+//   PENDING_ARCHIVAL), OtherEntityNames present, at least one ALTERNATIVE_LANGUAGE_LEGAL_NAME and
+//   one PREVIOUS_LEGAL_NAME. For KR both must also carry xml:lang.
+// - CH: PASS (the condition's third branch).
+// - Other jurisdictions: FAIL when an alternative-language name $EQUALS (literally, no
+//   normalisation) a previous legal name; otherwise PASS.
+// - KR: NEEDS_VERIFICATION. The condition passes a KR record when the language-tag count rule
+//   holds even if names are equal, but the expected results fail any non-CH record with equal
+//   names; and "COUNT(ALL-APPLICABLE NOT $UNIQUE xml:lang)" can be counted in more than one way.
+//   No interpretation is chosen here.
+const MUTABLE_STATUSES = new Set(["ISSUED", "LAPSED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"]);
+
+export function evaluateC000527(record: CanonicalEntityPayload): WorkbookEvaluation {
+  const base = {
+    check: "C000527",
+    version: "3.1.0",
+    tag: "Consultation",
+    maturity: "EXPECTED",
+    source: "LOCAL_WORKBOOK_EVALUATION",
+  } as const;
+  const status = upper(record.registrationInfo?.registrationStatus);
+  if (!MUTABLE_STATUSES.has(status))
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: `RegistrationStatus is ${status || "absent"}.`,
+    };
+  const names = Array.isArray(record.otherEntityNames)
+    ? record.otherEntityNames.slice(0, MAX_WORKBOOK_ITEMS)
+    : [];
+  const jurisdiction = upper(record.legalJurisdiction);
+  const isKr = jurisdiction === "KR";
+  const counted = (type: string) =>
+    names.filter(
+      (item) =>
+        item &&
+        upper(item.type) === type &&
+        present(item.name) &&
+        (!isKr || present(item.language)),
+    );
+  const alternatives = counted("ALTERNATIVE_LANGUAGE_LEGAL_NAME");
+  const previous = counted("PREVIOUS_LEGAL_NAME");
+  if (!names.length || !alternatives.length || !previous.length)
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: isKr
+        ? "No alternative-language and previous legal name pair with xml:lang."
+        : "No alternative-language and previous legal name pair.",
+    };
+  if (jurisdiction === "CH") return { ...base, status: "PASS", reason: "CH is excepted." };
+  if (isKr)
+    return {
+      ...base,
+      status: "NEEDS_VERIFICATION",
+      reason: "KR: the workbook condition and expected results differ (language-tag count).",
+    };
+  const previousNames = new Set(previous.map((item) => item.name));
+  const failedPaths: string[] = [];
+  names.forEach((item, index) => {
+    if (item && upper(item.type) === "ALTERNATIVE_LANGUAGE_LEGAL_NAME" && present(item.name))
+      if (previousNames.has(item.name)) failedPaths.push(`otherEntityNames.${index}.name`);
+  });
+  return failedPaths.length
+    ? { ...base, status: "FAIL", failedPaths }
+    : { ...base, status: "PASS" };
 }

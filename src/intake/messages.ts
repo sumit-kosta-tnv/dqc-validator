@@ -91,6 +91,13 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
     "The validation authority code cannot be only digits. Select a registration authority code.",
   "intake.name.required": "Enter the legal name of the entity.",
   "intake.name.placeholder": "Enter the actual legal name, not a placeholder or only punctuation.",
+  // DQC F5 (N-01, N-02).
+  "intake.name.successorPlaceholder":
+    "Enter the successor entity's actual legal name. {{value}} is not a valid successor name.",
+  "intake.name.successorPunctuationOnly":
+    "The successor entity name cannot consist only of punctuation.",
+  "intake.name.alternativeEqualsPrevious":
+    "This name is already recorded as a previous legal name (other name {{row}}).",
   "intake.legalForm.otherNameRequired":
     "Enter the name of the legal form when the legal form is not on the list.",
   "intake.legalForm.placeholder": "Enter the actual name of the legal form, not a placeholder.",

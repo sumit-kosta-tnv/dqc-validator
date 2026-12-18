@@ -136,7 +136,9 @@ export function isPlaceholderValue(
   snapshot: IntakeListSnapshot | undefined,
   value: unknown,
   // "address": DQC F2 (A-06, C000440). Every row applies, as for the registration entity ID.
-  field: "registrationEntityId" | "otherLegalForm" | "address",
+  // "successorName": DQC F5 (N-01, C000462). Every row applies; the OtherLegalForm flag is only
+  // for the legal form text.
+  field: "registrationEntityId" | "otherLegalForm" | "address" | "successorName",
 ): boolean | undefined {
   const list = entry(snapshot, "PLACEHOLDERS");
   if (!list) return undefined;

@@ -33,7 +33,7 @@ import {
   elfConfirmationMatches,
   type ElfRequestEvidence,
 } from "./elfEvidence";
-import { gleifNormalized, normalisePostalCode } from "./normalise";
+import { gleifNormalized, normalisePostalCode, normaliseText } from "./normalise";
 import {
   effectiveAbbreviationMode,
   findListedLegalForm,
@@ -2263,6 +2263,148 @@ const elfRequestEvidence: IntakeRuleDefinition = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// ---------------------------------------------------------------------------------------------
+// DQC F5: successor names (N-01, C000462) and alternative-language names (N-02, C000527).
+
+// At most this many events and other names are looked at (the same bound as other lists).
+const MAX_F5_ITEMS = 500;
+
+// Every populated successor name: the record-level one and one per legal entity event. Each has
+// its own path, so every event is checked on its own. A missing or empty name is not checked
+// here: whether a successor name is required is the existing event rule's decision.
+function successorNames(payload: CanonicalEntityPayload): { path: string; value: string }[] {
+  const out: { path: string; value: string }[] = [];
+  const record = payload.successorEntity;
+  if (record && typeof record === "object" && present(record.name))
+    out.push({ path: "successorEntity.name", value: record.name });
+  const events = Array.isArray(payload.events) ? payload.events.slice(0, MAX_F5_ITEMS) : [];
+  events.forEach((event, index) => {
+    if (!event || typeof event !== "object") return;
+    const name = (event as { successorEntityName?: unknown }).successorEntityName;
+    if (present(name)) out.push({ path: `events.${index}.successorEntityName`, value: name });
+  });
+  return out;
+}
+const SUCCESSOR_FIELDS = ["successorEntity.name", "events[].successorEntityName"];
+
+// N-01 (C000462): a successor name must not be a placeholder. Whole value, any letter case
+// ($CASE_INSENSITIVE); spaces are tidied as for every placeholder check. "Unknown Ventures
+// Limited" is not a placeholder. A punctuation-only value is left to the next rule, so a value
+// gets one finding. Without PLACEHOLDERS the rule is not evaluated (never a pass).
+const successorNamePlaceholder: IntakeRuleDefinition = {
+  id: "SUCCESSOR_NAME_PLACEHOLDER",
+  version: "1.0.0",
+  req: "N-01",
+  checks: ["C000462"],
+  fields: SUCCESSOR_FIELDS,
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: ["PLACEHOLDERS"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.name.successorPlaceholder"],
+  evaluate(payload, run) {
+    const listVersions = versions(run, ["PLACEHOLDERS"]);
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    for (const { path, value } of successorNames(payload)) {
+      if (isPunctuationOnly(value)) continue;
+      const placeholder = isPlaceholderValue(run.lists, value, "successorName");
+      if (placeholder === undefined) return missingList("PLACEHOLDERS");
+      evaluated += 1;
+      if (placeholder)
+        issues.push({
+          path,
+          messageKey: "intake.name.successorPlaceholder",
+          value,
+          params: { value },
+        });
+    }
+    return outcome(issues, evaluated, listVersions);
+  },
+};
+
+// N-01 (C000462): a successor name must not be only punctuation or symbols. The same character
+// classes as A-06 and E-03 (isPunctuationOnly); letters and digits of any script are accepted.
+const successorNamePunctOnly: IntakeRuleDefinition = {
+  id: "SUCCESSOR_NAME_PUNCT_ONLY",
+  version: "1.0.0",
+  req: "N-01",
+  checks: ["C000462"],
+  fields: SUCCESSOR_FIELDS,
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.name.successorPunctuationOnly"],
+  evaluate(payload) {
+    const issues: IntakeRuleIssue[] = [];
+    const names = successorNames(payload);
+    for (const { path, value } of names) {
+      if (isPunctuationOnly(value))
+        issues.push({ path, messageKey: "intake.name.successorPunctuationOnly", value });
+    }
+    return outcome(issues, names.length, {});
+  },
+};
+
+const PREVIOUS_LEGAL_NAME = "PREVIOUS_LEGAL_NAME";
+const ALTERNATIVE_LANGUAGE_LEGAL_NAME = "ALTERNATIVE_LANGUAGE_LEGAL_NAME";
+const nameType = (value: unknown) => (typeof value === "string" ? value.trim().toUpperCase() : "");
+
+// N-02 (C000527): an alternative-language legal name must not be the same as a previous legal name
+// of the record. Exact comparison after normaliseText only: no case folding, no accent folding, no
+// punctuation removal ("ALPHA LTDA" is not "Alpha Ltda"). The language tag does not matter. Each
+// conflicting alternative-language item gets its own finding; previous names are never touched.
+// Other name pairs (trading names, two previous names, ...) are not part of this rule.
+const altNameEqualsPrevious: IntakeRuleDefinition = {
+  id: "ALT_NAME_EQUALS_PREVIOUS",
+  version: "1.0.0",
+  req: "N-02",
+  checks: ["C000527"],
+  fields: ["otherEntityNames[].name"],
+  dependsOn: ["otherEntityNames[].type"],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.name.alternativeEqualsPrevious"],
+  evaluate(payload) {
+    const names = Array.isArray(payload.otherEntityNames)
+      ? payload.otherEntityNames.slice(0, MAX_F5_ITEMS)
+      : [];
+    // Normalised previous name -> its first position (1-based, as shown on screen).
+    const previous = new Map<string, number>();
+    const alternatives: { index: number; value: string }[] = [];
+    names.forEach((item, index) => {
+      if (!item || typeof item !== "object" || !present(item.name)) return;
+      const type = nameType(item.type);
+      if (type === PREVIOUS_LEGAL_NAME) {
+        const key = normaliseText(item.name);
+        if (!previous.has(key)) previous.set(key, index + 1);
+      } else if (type === ALTERNATIVE_LANGUAGE_LEGAL_NAME)
+        alternatives.push({ index, value: item.name });
+    });
+    if (!previous.size || !alternatives.length) return outcome([], 0, {});
+    const issues: IntakeRuleIssue[] = [];
+    for (const { index, value } of alternatives) {
+      const row = previous.get(normaliseText(value));
+      if (row === undefined) continue;
+      issues.push({
+        path: `otherEntityNames.${index}.name`,
+        messageKey: "intake.name.alternativeEqualsPrevious",
+        value,
+        params: { value, row: String(row) },
+      });
+    }
+    return outcome(issues, alternatives.length, {});
+  },
+};
+
 // D-08: no year that starts with 0 (C000394). Checks the raw value, before any parsing.
 
 function dateFields(payload: CanonicalEntityPayload) {
@@ -2372,6 +2514,9 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   // L-03 after the E-08/E-01/E-02 register number rules.
   legalFormVsEntityId,
   elfRequestEvidence,
+  successorNamePlaceholder,
+  successorNamePunctOnly,
+  altNameEqualsPrevious,
   dateYear,
 ]);
 

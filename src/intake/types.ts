@@ -65,6 +65,17 @@ export interface CanonicalEvent {
   readonly status?: string;
   readonly effectiveDate?: string;
   readonly recordedDate?: string;
+  // DQC F5 (N-01): the successor named by this event (CDF lei:SuccessorEntity inside the event).
+  readonly successorEntityName?: string;
+  readonly successorLei?: string;
+  // The affected-field XPaths of the event, as stored (one text; C000462 applicability only).
+  readonly affectedFields?: string;
+}
+
+// DQC F5 (N-01): record-level successor information (CDF lei:Entity/lei:SuccessorEntity).
+export interface CanonicalSuccessorEntity {
+  readonly name?: string;
+  readonly lei?: string;
 }
 
 export interface CanonicalRelationshipPeriod {
@@ -110,6 +121,7 @@ export interface CanonicalEntityPayload {
   readonly validationAuthority?: CanonicalAuthority;
   readonly otherValidationAuthority?: readonly CanonicalAuthority[];
   readonly events?: readonly CanonicalEvent[];
+  readonly successorEntity?: CanonicalSuccessorEntity;
   readonly relationships?: readonly CanonicalRelationship[];
   readonly registrationInfo?: CanonicalRegistrationInfo;
 }
