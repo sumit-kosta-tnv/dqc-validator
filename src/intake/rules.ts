@@ -22,7 +22,6 @@ import {
   isPunctuationOnly,
   type IntakeListSnapshot,
 } from "../referenceLists/referenceRules";
-import { toValidatorReferenceLists } from "../referenceLists/referenceRules";
 import { entitySubmissionRuleRegistry } from "../rules/localRules";
 import type { CheckStatus } from "../types/check.types";
 import type { DqcEntityRecord, DqcStage } from "../types/entity.types";
@@ -1827,7 +1826,8 @@ function engineRule(
           workflow: run.context.workflow,
           stage: DQC_STAGE[run.context.stage],
           now: run.now,
-          referenceLists: toValidatorReferenceLists(run.lists),
+          // These checks use no reference list. The lists are not passed: a large one (CITY_NAMES)
+          // passes the engine's input size limit, and then the check could never run.
         },
         entitySubmissionRuleRegistry,
         checkVersion,

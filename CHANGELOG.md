@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1 - Ready to publish (not yet on npm)
+
+- Fix: `LEGAL_NAME_PLAUSIBLE`, `ENTITY_ID_NOT_ALLOWED` and `ENTITY_CATEGORY_REQUIRED` could not run
+  when the reference lists were large (for example an active CITY_NAMES). All lists were passed to
+  these checks and passed the engine's input size limit, so the result was "not evaluated" and
+  the server blocked the case. These checks use no list, so no list is passed now. The size limit
+  and the rules themselves do not change.
+- `getPackageVersion()` returns "0.9.1".
+
 ## 0.9.0 - Ready to publish (not yet on npm)
 
 - DQC v3.6 F8 (P-08): check a proposed correction with the existing intake rules.

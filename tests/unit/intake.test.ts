@@ -60,6 +60,21 @@ describe("intake golden cases", () => {
 });
 
 describe("evaluateEntity", () => {
+  it("runs every rule, and still refuses bad values, when a reference list is very large", () => {
+    const rows = Array.from({ length: 60_000 }, (_, index) => ({ name: `City ${index}` }));
+    const large: IntakeListSnapshot = {
+      revision: lists.revision,
+      lists: { ...lists.lists, CITY_NAMES: { version: "9.9.9", rows } },
+    };
+    const ids = ["LEGAL_NAME_PLAUSIBLE", "ENTITY_ID_NOT_ALLOWED", "ENTITY_CATEGORY_REQUIRED"];
+    const good = evaluateEntity(valid, large, context);
+    expect(good.unavailable.filter((item) => ids.includes(item.rule))).toEqual([]);
+    const bad = evaluateEntity({ ...valid, legalName: "N/A", entityCategory: "" }, large, context);
+    expect(bad.hard.map((item) => item.rule)).toEqual(
+      expect.arrayContaining(["LEGAL_NAME_PLAUSIBLE", "ENTITY_CATEGORY_REQUIRED"]),
+    );
+  });
+
   it("returns structured findings with message keys, never text", () => {
     const result = evaluateEntity(
       { ...valid, legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" } },
