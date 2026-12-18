@@ -98,6 +98,34 @@
   - Test changes to flag: the message-parameter allowlist test now also allows `row`; the E3 test
     "every other validation authority is checked on its own" now also expects the new duplicate
     finding (stricter, not weaker).
+- DQC v3.6 F4 (L-01, L-03): legal form validation.
+  - New `LEGAL_FORM_TEXT_IS_LISTED` (L-01, C000283, HARD): with ELF 8888 or 9999, the free legal
+    form text must not be 8888/9999, an ELF code, or the name or abbreviation (local or
+    transliterated) of an active legal form of the legal jurisdiction or its country (US-DE uses
+    US-DE and US rows; never another subdivision, never the address country). Whole values only.
+    Every matching code is named; one match gives `params.code` for a "Use <code>" action. Server:
+    reads ELF_LIST from the same snapshot (complete code index). Browser: the jurisdiction's loaded
+    rows as `context.evidence.legalForms`; a code-like text not among them is
+    not evaluated (the server decides). Missing ELF data: not evaluated.
+  - Abbreviation mode `context.evidence.legalFormAbbreviationMode`: "exact" or "folded" (case,
+    spaces, punctuation and accents ignored). Anything else is "folded", so a broken setting never
+    relaxes the rule. Names and codes are always compared folded.
+  - New `LEGAL_FORM_VS_ENTITY_ID` (L-03, C000541, HARD): when the primary registration number
+    fits an ELF_ENTITY_ID_REGEX pattern of the legal jurisdiction's country, the ELF must be one of
+    the codes of the matching rows (both codes are accepted where two rows share a pattern). One
+    fitting code is offered as the suggestion; several are listed for the person to choose. Not run
+    when E-08 found the number ineligible. Missing or unusable list: not evaluated.
+  - The specific-ELF-with-text case stays with the existing `LEGAL_FORM_TEXT_NOT_EXPECTED` (L-02).
+  - New helpers: `foldLegalForm`, `parseAbbreviations`, `effectiveAbbreviationMode`,
+    `legalFormIndex`, `findListedLegalForm`, `applicableLegalForms`,
+    `getAllowedLegalFormsForEntityId`, `legalFormGuidance` (L-03 dropdown options and a preselect
+    only when no legal form is chosen and exactly one fits), `gleifLegalFormCheckApplicability`
+    (C000283, C000541 per workbook v1.16; never a GLEIF result).
+  - Golden data: ELF_LIST (12 synthetic rows) and ELF_ENTITY_ID_REGEX (4 of the 17 workbook rows).
+  - 6 new English message keys (`intake.legalForm.textIsListed`, `multipleMatches`, `textIsCode`,
+    `entityIdMismatch`, `entityIdSingleChoice`, `entityIdMultipleChoices`).
+  - Test change to flag: the message-parameter allowlist test now also allows `code`, `codes` and
+    `names`.
 
 ## 0.5.0 - Published on npm
 

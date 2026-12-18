@@ -15,6 +15,7 @@
 //   the ineligible list.
 
 import { checkIneligibleEntityId, type IntakeListSnapshot } from "../referenceLists/referenceRules";
+import { getAllowedLegalFormsForEntityId } from "./legalForms";
 import type { CanonicalEntityPayload } from "./types";
 
 export type GleifApplicability =
@@ -67,4 +68,50 @@ export function gleifCheckApplicability(
   return listed.status === "NOT_LISTED"
     ? notApplicable("RegistrationAuthorityID is not on the ineligible list.")
     : applicable;
+}
+
+// DQC v3.6 F4: C000283 (3.5.0 Report and 3.6.0 Consultation; same conditions) and C000541 3.0.0
+// (Consultation), as written in workbook v1.16. Applicability only: whether GLEIF's check would
+// look at a published record. Never a GLEIF result. Note: C000283 compares local abbreviations
+// exactly; the local rule LEGAL_FORM_TEXT_IS_LISTED may be stricter (folded mode).
+//
+// - C000283: RegistrationStatus ISSUED, OtherLegalForm present, LegalJurisdiction present.
+//   NOT_APPLICABLE for LAPSED, PENDING_TRANSFER, PENDING_ARCHIVAL, RETIRED, DUPLICATE, ANNULLED.
+// - C000541: RegistrationStatus ISSUED, EntityLegalFormCode and RegistrationAuthorityEntityID
+//   present, the country part of LegalJurisdiction on ELF_ENTITY_ID_REGEX, and the number
+//   matches at least one of that country's patterns.
+export const F4_GLEIF_CHECKS = ["C000283", "C000541"] as const;
+export type F4GleifCheck = (typeof F4_GLEIF_CHECKS)[number];
+
+export function gleifLegalFormCheckApplicability(
+  check: F4GleifCheck,
+  record: CanonicalEntityPayload,
+  lists?: IntakeListSnapshot,
+): GleifApplicability {
+  const status = String(record.registrationInfo?.registrationStatus ?? "")
+    .trim()
+    .toUpperCase();
+  if (status !== "ISSUED") return notApplicable(`RegistrationStatus is ${status || "absent"}.`);
+  if (check === "C000283") {
+    if (!present(record.otherEntityLegalFormName))
+      return notApplicable("OtherLegalForm is absent.");
+    return present(record.legalJurisdiction)
+      ? applicable
+      : notApplicable("LegalJurisdiction is absent.");
+  }
+  if (!present(record.entityLegalFormCode)) return notApplicable("EntityLegalFormCode is absent.");
+  if (!present(record.registrationEntityId))
+    return notApplicable("RegistrationAuthorityEntityID is absent.");
+  const allowed = getAllowedLegalFormsForEntityId(
+    record.legalJurisdiction,
+    record.registrationEntityId,
+    lists,
+  );
+  if (allowed.status === "UNAVAILABLE") return { status: "NOT_EVALUATED", reason: allowed.reason };
+  if (allowed.status === "MATCH") return applicable;
+  return notApplicable(
+    allowed.status === "NO_MATCH"
+      ? "RegistrationAuthorityEntityID matches no pattern for this country."
+      : "LegalJurisdiction (country part) is not in scope of the check.",
+  );
 }

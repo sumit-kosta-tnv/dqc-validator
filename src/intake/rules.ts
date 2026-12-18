@@ -34,6 +34,13 @@ import {
   type ElfRequestEvidence,
 } from "./elfEvidence";
 import { gleifNormalized, normalisePostalCode } from "./normalise";
+import {
+  effectiveAbbreviationMode,
+  findListedLegalForm,
+  getAllowedLegalFormsForEntityId,
+  legalFormIndex,
+  type LegalFormIndex,
+} from "./legalForms";
 import { runCheckDigitAlgorithm } from "./checkDigits";
 import { applyInputMask, checkInputMask } from "./inputMasks";
 import {
@@ -2041,6 +2048,153 @@ const legalFormTextNotExpected: IntakeRuleDefinition = {
   },
 };
 
+// ----------------------------------------------------------------------------- F4: L-01, L-03
+
+// The legal forms for L-01. On the server the whole active ELF_LIST is in the snapshot (same
+// revision as every other list), so code membership is complete. In the browser the ELF list is
+// not downloaded; the form passes the legal forms it loaded for the selected jurisdiction as
+// context.evidence.legalForms = { jurisdiction, rows }. Rows for another jurisdiction (a late
+// answer after the person changed the jurisdiction) are not used.
+function legalFormSource(
+  payload: CanonicalEntityPayload,
+  run: IntakeRunContext,
+): { index: LegalFormIndex; listVersions: Record<string, string> } | undefined {
+  const list = listOf(run, "ELF_LIST");
+  if (list)
+    return { index: legalFormIndex(list.rows, true), listVersions: versions(run, ["ELF_LIST"]) };
+  const given = run.context.evidence?.["legalForms"];
+  if (!given || typeof given !== "object") return undefined;
+  const { jurisdiction, rows } = given as { jurisdiction?: unknown; rows?: unknown };
+  if (
+    typeof jurisdiction !== "string" ||
+    !Array.isArray(rows) ||
+    jurisdiction.trim().toUpperCase() !== text(payload.legalJurisdiction).trim().toUpperCase()
+  )
+    return undefined;
+  return { index: legalFormIndex(rows as Record<string, unknown>[], false), listVersions: {} };
+}
+
+// L-01 (C000283): with ELF 8888 or 9999 the legal form text must not be 8888/9999, an ELF code,
+// or the name or abbreviation of an active legal form of the legal jurisdiction (or its country).
+// Comparison ignores case, spaces, punctuation and accents; abbreviations follow the
+// dqc36.intake.legalFormAbbrevMode setting (trusted evidence legalFormAbbreviationMode; missing
+// or unknown = folded, the stricter mode). With a listed ELF code, LEGAL_FORM_TEXT_NOT_EXPECTED
+// (L-02) already refuses any text, so this rule does not run then.
+const legalFormTextIsListed: IntakeRuleDefinition = {
+  id: "LEGAL_FORM_TEXT_IS_LISTED",
+  version: "1.0.0",
+  req: "L-01",
+  checks: ["C000283"],
+  fields: ["otherEntityLegalFormName"],
+  dependsOn: ["entityLegalFormCode", "legalJurisdiction"],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: [
+    "intake.legalForm.textIsListed",
+    "intake.legalForm.textIsCode",
+    "intake.legalForm.multipleMatches",
+  ],
+  evaluate(payload, run) {
+    const value = text(payload.otherEntityLegalFormName);
+    if (!otherElf(payload) || !present(value) || !present(payload.legalJurisdiction))
+      return { status: "NOT_APPLICABLE" };
+    const source = legalFormSource(payload, run);
+    if (!source) return missingList("ELF_LIST");
+    const mode = effectiveAbbreviationMode(run.context.evidence?.["legalFormAbbreviationMode"]);
+    const result = findListedLegalForm(value, payload.legalJurisdiction, source.index, mode);
+    if (result.status === "NO_MATCH") return { status: "PASS", listVersions: source.listVersions };
+    if (result.status === "UNKNOWN_CODE")
+      return {
+        status: "NOT_EVALUATED",
+        unavailable: "MISSING_REFERENCE_LIST",
+        reason: "Whether the text is an ELF code needs the complete ELF list.",
+      };
+    const { match } = result;
+    const country = text(payload.legalJurisdiction).trim().toUpperCase();
+    const params = {
+      value: value.trim(),
+      country,
+      matchType: match.matchType,
+      codes: match.codes.join(", "),
+      names: match.names.join("; "),
+      ...(match.codes.length === 1 ? { code: match.codes[0] as string } : {}),
+    };
+    const messageKey =
+      match.codes.length === 0
+        ? "intake.legalForm.textIsCode"
+        : match.codes.length === 1
+          ? "intake.legalForm.textIsListed"
+          : "intake.legalForm.multipleMatches";
+    return {
+      status: "FAIL",
+      listVersions: source.listVersions,
+      // No suggestion: the fix is another field (choose the code), never a new free text.
+      issues: [{ path: "otherEntityLegalFormName", messageKey, value, params }],
+    };
+  },
+};
+
+// L-03 (C000541): for a register number that fits a pattern of the active ELF_ENTITY_ID_REGEX
+// list (country part of the legal jurisdiction: GB, IN), the ELF code must be one of the codes of
+// the matching rows. Not run when no ELF code is chosen (the required rule handles that) or when
+// E-08 already refused the number as ineligible.
+const legalFormVsEntityId: IntakeRuleDefinition = {
+  id: "LEGAL_FORM_VS_ENTITY_ID",
+  version: "1.0.0",
+  req: "L-03",
+  checks: ["C000541"],
+  fields: ["entityLegalFormCode"],
+  dependsOn: ["registrationEntityId", "legalJurisdiction", "registrationAuthorityId"],
+  stages: FULL_STAGES,
+  lists: ["ELF_ENTITY_ID_REGEX"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.legalForm.entityIdMismatch"],
+  evaluate(payload, run) {
+    const code = text(payload.entityLegalFormCode).trim();
+    if (!code) return { status: "NOT_APPLICABLE" };
+    const ra = text(payload.registrationAuthorityId).trim();
+    const number = text(payload.registrationEntityId);
+    if (ra && checkIneligibleEntityId(run.lists, ra, number)?.status === "MATCH")
+      return { status: "NOT_APPLICABLE" };
+    const allowed = getAllowedLegalFormsForEntityId(payload.legalJurisdiction, number, run.lists);
+    if (allowed.status === "UNAVAILABLE")
+      return listOf(run, "ELF_ENTITY_ID_REGEX")
+        ? {
+            status: "NOT_EVALUATED",
+            unavailable: "UNUSABLE_REFERENCE_DATA",
+            reason: allowed.reason,
+          }
+        : missingList("ELF_ENTITY_ID_REGEX");
+    const listVersions = versions(run, ["ELF_ENTITY_ID_REGEX"]);
+    if (allowed.status !== "MATCH") return { status: "NOT_APPLICABLE", listVersions };
+    if (allowed.codes.includes(code)) return { status: "PASS", listVersions };
+    return {
+      status: "FAIL",
+      listVersions,
+      issues: [
+        {
+          path: "entityLegalFormCode",
+          messageKey: "intake.legalForm.entityIdMismatch",
+          value: code,
+          params: {
+            country: text(payload.legalJurisdiction).trim().toUpperCase(),
+            currentElf: code,
+            codes: allowed.codes.join(", "),
+            names: allowed.names.join("; "),
+          },
+          // Only one fitting code: it can be offered. Several: the person chooses.
+          ...(allowed.codes.length === 1 ? { suggestion: allowed.codes[0] as string } : {}),
+        },
+      ],
+    };
+  },
+};
+
 // L-02: ELF 8888 needs the date of the request to GLEIF and a DQM confirmation that the text is
 // the one in the request. Issue stage only. The backend supplies context.evidence.elfRequest
 // (null when nothing is recorded); when it does not, the rule cannot run (fail closed).
@@ -2213,7 +2367,10 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   legalFormOtherNamePlaceholder,
   legalFormTextNoLetters,
   legalFormTextEqualsLegalName,
+  legalFormTextIsListed,
   legalFormTextNotExpected,
+  // L-03 after the E-08/E-01/E-02 register number rules.
+  legalFormVsEntityId,
   elfRequestEvidence,
   dateYear,
 ]);

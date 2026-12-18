@@ -107,6 +107,18 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
   "intake.legalForm.elfRequestDateFuture": "The date of the ELF request cannot be in the future.",
   "intake.legalForm.elfConfirmationRequired":
     "Confirm that the legal form text matches the request sent to GLEIF before issuing this LEI.",
+  "intake.legalForm.textIsListed":
+    "{{value}} has its own legal form code in {{country}} ({{code}}). Choose it from the list instead of typing it.",
+  "intake.legalForm.multipleMatches":
+    "{{value}} matches more than one listed legal form in {{country}} ({{codes}}). Choose the right one from the list instead of typing it.",
+  "intake.legalForm.textIsCode":
+    "Enter the name of the legal form, not a code. If the legal form has its own code, choose it from the list.",
+  "intake.legalForm.entityIdMismatch":
+    "This registration number matches the pattern for {{names}} ({{codes}}). Choose that legal form, or check the registration number.",
+  "intake.legalForm.entityIdSingleChoice":
+    "This registration number matches the pattern for {{names}} ({{codes}}). Check that this is the right legal form.",
+  "intake.legalForm.entityIdMultipleChoices":
+    "This registration number matches more than one legal form: {{names}} ({{codes}}). Choose the right one.",
   "intake.category.required": "Select the entity category.",
   "intake.date.year": "Enter a date with a four-digit year that does not start with 0.",
 } as const);

@@ -480,6 +480,10 @@ describe("messages (P-05)", () => {
           "value",
           // F3 (E-06): the row number of the first use of a duplicated authority.
           "row",
+          // F4 (L-01, L-03): ELF codes and legal form names from the active lists.
+          "code",
+          "codes",
+          "names",
         ]).toContain(name);
     }
   });
