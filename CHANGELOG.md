@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0 - Ready to publish (not yet on npm)
+
+- DQC v3.6 F8 (P-08): check a proposed correction with the existing intake rules.
+  - New `candidate` module: `evaluateCandidate(payload, changes, lists, context)` applies the
+    changes to a copy of the canonical record and runs `evaluateEntity` before and after. It
+    returns `ACCEPTED`, `REFUSED` (new HARD finding, or a HARD finding on the changed address or
+    legal form), `INCOMPLETE` (a rule or list could not run: never accepted) or `INVALID`.
+  - Only allowlisted paths can change: `legalAddress.region`, `headquartersAddress.region`,
+    `otherAddress.N.region`, `entityLegalFormCode`, and clearing `otherEntityLegalFormName`.
+    Prototype paths and unknown paths are refused; a missing target is never created.
+  - Legal form: the code must be active for the legal jurisdiction in ELF_LIST; 8888 and 9999 are
+    refused (they need free text and evidence through the normal edit).
+  - No new rule and no change to existing rules. The source of a value (for example a GLEIF
+    suggestion) is checked by the caller, not by this module.
+  - `getPackageVersion()` returns "0.9.0".
+
 ## 0.8.0 - Ready to publish (not yet on npm)
 
 - DQC v3.6 F7 (D-09): entity creation date future-date validation.
