@@ -21,3 +21,4 @@ export * from "./regions";
 export * from "./gleifApplicability";
 export * from "./legalForms";
 export * from "./languages";
+export * from "./creationDate";

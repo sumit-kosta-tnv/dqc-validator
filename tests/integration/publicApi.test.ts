@@ -6,7 +6,7 @@ import { context } from "../fixtures/rules";
 
 describe("public API", () => {
   it("exports version and fail-closed validation", () => {
-    expect(getPackageVersion()).toBe("0.6.0");
+    expect(getPackageVersion()).toBe("0.8.0");
     // 0.5.0 was published with a stale version constant; the constant must follow package.json.
     const manifest = JSON.parse(readFileSync(resolve(__dirname, "../../package.json"), "utf8")) as {
       version: string;

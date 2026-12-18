@@ -138,6 +138,12 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
     "This registration number matches more than one legal form: {{names}} ({{codes}}). Choose the right one.",
   "intake.category.required": "Select the entity category.",
   "intake.date.year": "Enter a date with a four-digit year that does not start with 0.",
+  // DQC F7 (D-09).
+  "intake.creationDate.tooFarAhead":
+    "The creation date can't be more than 30 days from today. Check the date on the registration document. The latest allowed date is {{maximumDate}}.",
+  "intake.creationDate.future":
+    "The entity creation date is in the future. Please confirm that it matches the registration document.",
+  "intake.creationDate.invalid": "Enter a real calendar date, for example 2001-05-01.",
 } as const);
 
 export type IntakeMessageKey = keyof typeof INTAKE_MESSAGES_EN;

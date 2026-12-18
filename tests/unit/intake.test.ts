@@ -506,6 +506,12 @@ describe("messages (P-05)", () => {
           "language",
           "languageName",
           "characters",
+          // F7 (D-09): the entered creation date, the UTC reference date and the latest allowed
+          // date (all dates, no time of the server), and the limit in days.
+          "enteredDate",
+          "referenceDate",
+          "maximumDate",
+          "maximumFutureDays",
         ]).toContain(name);
     }
   });

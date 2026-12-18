@@ -27,6 +27,7 @@ import { entitySubmissionRuleRegistry } from "../rules/localRules";
 import type { CheckStatus } from "../types/check.types";
 import type { DqcEntityRecord, DqcStage } from "../types/entity.types";
 import { hasFourDigitYear } from "../utils/fourDigitYear";
+import { checkCreationDate, MAX_CREATION_DATE_FUTURE_DAYS } from "./creationDate";
 import type { IntakeMessageKey } from "./messages";
 import {
   checkElfRequestDate,
@@ -2717,6 +2718,106 @@ const dateYear: IntakeRuleDefinition = {
   },
 };
 
+// DQC F7 D-09: entity creation date not more than 30 days ahead (C000355). The trusted time is
+// run.now (the backend clock; the browser only gives advice). D-08 and invalid dates are reported
+// by their own rules, so one wrong value gets one finding. A missing date is not a D-09 problem
+// (the presence rules decide whether it is required).
+
+function creationDateFor(payload: CanonicalEntityPayload, run: IntakeRunContext) {
+  const value = payload.entityCreationDate;
+  // D-08 first: a year that starts with 0 is DATE_YEAR's finding.
+  if (value !== undefined && value !== "" && !hasFourDigitYear(value)) return undefined;
+  return checkCreationDate(value, run.now);
+}
+
+const creationDateInvalid: IntakeRuleDefinition = {
+  id: "CREATION_DATE_INVALID",
+  version: "1.0.0",
+  req: "D-09",
+  checks: [],
+  fields: ["entityCreationDate"],
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.creationDate.invalid"],
+  evaluate(payload, run) {
+    const checked = creationDateFor(payload, run);
+    if (!checked || checked.status !== "INVALID")
+      return { status: checked ? "PASS" : "NOT_APPLICABLE" };
+    const value = payload.entityCreationDate;
+    return {
+      status: "FAIL",
+      issues: [
+        {
+          path: "entityCreationDate",
+          messageKey: "intake.creationDate.invalid",
+          value: typeof value === "string" ? value.slice(0, 40) : "",
+        },
+      ],
+    };
+  },
+};
+
+function creationDateLimitRule(
+  id: "CREATION_DATE_TOO_FAR_AHEAD" | "CREATION_DATE_IN_FUTURE",
+): IntakeRuleDefinition {
+  const tooFar = id === "CREATION_DATE_TOO_FAR_AHEAD";
+  const messageKey: IntakeMessageKey = tooFar
+    ? "intake.creationDate.tooFarAhead"
+    : "intake.creationDate.future";
+  return {
+    id,
+    version: "1.0.0",
+    req: "D-09",
+    checks: ["C000355"],
+    fields: ["entityCreationDate"],
+    dependsOn: [],
+    stages: FULL_STAGES,
+    lists: [],
+    evidence: [],
+    defaultSeverity: tooFar ? "HARD" : "WARN",
+    downgradable: false,
+    messageKeys: [messageKey],
+    evaluate(payload, run) {
+      const checked = creationDateFor(payload, run);
+      if (!checked || checked.status === "MISSING" || checked.status === "INVALID")
+        return { status: "NOT_APPLICABLE" };
+      if (checked.status === "NO_REFERENCE_TIME")
+        return {
+          status: "NOT_EVALUATED",
+          unavailable: "MISSING_EVIDENCE",
+          reason: "The trusted current time is not available.",
+        };
+      if (checked.status !== (tooFar ? "TOO_FAR_AHEAD" : "FUTURE")) return { status: "PASS" };
+      return {
+        status: "FAIL",
+        issues: [
+          {
+            path: "entityCreationDate",
+            messageKey,
+            // The identity holds the entered value only (never the current time), so the same
+            // date keeps its acknowledgement and a changed date is a new warning.
+            value: checked.enteredDate,
+            params: {
+              enteredDate: checked.enteredDate,
+              referenceDate: checked.referenceDate,
+              maximumDate: checked.maximumDate,
+              maximumFutureDays: MAX_CREATION_DATE_FUTURE_DAYS,
+            },
+            ...(tooFar ? {} : { needsStaffAck: true }),
+          },
+        ],
+      };
+    },
+  };
+}
+
+const creationDateTooFarAhead = creationDateLimitRule("CREATION_DATE_TOO_FAR_AHEAD");
+const creationDateInFuture = creationDateLimitRule("CREATION_DATE_IN_FUTURE");
+
 export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   legalNamePlausible,
   entityCategoryRequired,
@@ -2770,6 +2871,9 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   addressLocalLanguage,
   legalFormScript,
   dateYear,
+  creationDateInvalid,
+  creationDateTooFarAhead,
+  creationDateInFuture,
 ]);
 
 // Metadata only (no functions), for documentation screens and the P-01 enrichment.
