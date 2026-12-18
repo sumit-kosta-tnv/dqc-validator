@@ -126,6 +126,29 @@
     `entityIdMismatch`, `entityIdSingleChoice`, `entityIdMultipleChoices`).
   - Test change to flag: the message-parameter allowlist test now also allows `code`, `codes` and
     `names`.
+- DQC v3.6 F5 (N-01, N-02): successor and alternative-language name validation.
+  - New `SUCCESSOR_NAME_PLACEHOLDER` (N-01, C000462, HARD, not downgradable): a populated successor
+    name (record level `successorEntity.name` and every `events[].successorEntityName`) must not be
+    a whole PLACEHOLDERS value, any letter case. Every list row applies (the OtherLegalForm flag is
+    only for the legal form text). "Unknown Ventures Limited" passes. Missing list: not evaluated.
+  - New `SUCCESSOR_NAME_PUNCT_ONLY` (N-01, C000462, HARD, not downgradable): not only punctuation
+    or symbols (the same `isPunctuationOnly` as A-06 and E-03). Runs without any list.
+  - New `ALT_NAME_EQUALS_PREVIOUS` (N-02, C000527, HARD, not downgradable): an
+    ALTERNATIVE_LANGUAGE_LEGAL_NAME must not equal a PREVIOUS_LEGAL_NAME of the record. Exact
+    comparison after `normaliseText` only (no case, accent or punctuation folding). Language tags
+    are ignored. The finding is on the alternative-language item, with the previous name's position.
+    The local rule has no CH or KR exception (stricter than the workbook; see below).
+  - Canonical payload: `events[].successorEntityName`, `events[].successorLei`,
+    `events[].affectedFields` and `successorEntity { name, lei }`. `normalisePayload` tidies spaces in
+    successor names.
+  - New local workbook evaluators (never a GLEIF result): `evaluateC000462(version, record, lists)`
+    for 3.0.2 (Report) and 3.2.0 (Consultation), and `evaluateC000527(record)` for 3.1.0 with the CH
+    exception and KR returned as NEEDS_VERIFICATION. Also `SUCCESSOR_NAME_XPATH`,
+    `C000462_VERSIONS`.
+  - `isPlaceholderValue` accepts the field "successorName".
+  - Golden data: PLACEHOLDERS gains "NOT AVAILABLE".
+  - 3 new English message keys (`intake.name.successorPlaceholder`, `successorPunctuationOnly`,
+    `alternativeEqualsPrevious`).
 
 ## 0.5.0 - Published on npm
 

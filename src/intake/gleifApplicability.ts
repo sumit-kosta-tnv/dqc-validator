@@ -21,6 +21,7 @@ import {
   type IntakeListSnapshot,
 } from "../referenceLists/referenceRules";
 import { getAllowedLegalFormsForEntityId } from "./legalForms";
+import { addressLanguageFor, languageKey, prepareLanguageCharacters } from "./languages";
 import type { CanonicalEntityPayload } from "./types";
 
 export type GleifApplicability =
@@ -301,5 +302,145 @@ export function evaluateC000527(record: CanonicalEntityPayload): WorkbookEvaluat
   });
   return failedPaths.length
     ? { ...base, status: "FAIL", failedPaths }
+    : { ...base, status: "PASS" };
+}
+
+// ---------------------------------------------------------------------------------------------
+// DQC F6: local readings of C000519 3.1.0 (T-05) and C000536 3.0.0 (T-06), workbook v1.16. These
+// are never GLEIF results. Cases the workbook text does not settle are NEEDS_VERIFICATION.
+
+const ISSUED = "ISSUED";
+
+// C000519 3.1.0 (Consultation, EXCELLENT). Precondition: ISSUED and at least one of the legal and
+// headquarters addresses is in scope (ADDRESS_LANGUAGE_BY_COUNTRY) with a language tag.
+// Condition: FOR FIELD IN [LegalAddress, HeadquartersAddress] the tag $EQUALS (literal) the
+// country language or a regional language of that country.
+// Not settled by the workbook (NEEDS_VERIFICATION): the other address is out of scope or has no
+// tag; the tag matches only through a local alias (ba for bak, cv for chv).
+export function evaluateC000519(
+  record: CanonicalEntityPayload,
+  lists: IntakeListSnapshot | undefined,
+): WorkbookEvaluation {
+  const base = {
+    check: "C000519",
+    version: "3.1.0",
+    tag: "Consultation",
+    maturity: "EXCELLENT",
+    source: "LOCAL_WORKBOOK_EVALUATION",
+  } as const;
+  const status = upper(record.registrationInfo?.registrationStatus);
+  if (status !== ISSUED)
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: `RegistrationStatus is ${status || "absent"}.`,
+    };
+  const failed: string[] = [];
+  const unsettled: string[] = [];
+  let applicableCount = 0;
+  let given = 0;
+  for (const path of ["legalAddress", "headquartersAddress"] as const) {
+    const address = record[path];
+    if (!address || typeof address !== "object") continue;
+    given += 1;
+    const lookup = addressLanguageFor(lists, address.country);
+    if (lookup.status === "UNAVAILABLE")
+      return {
+        ...base,
+        status: "NOT_EVALUATED",
+        reason: "ADDRESS_LANGUAGE_BY_COUNTRY is not available.",
+      };
+    const tag = typeof address.language === "string" ? address.language.trim() : "";
+    if (lookup.status === "OUT_OF_SCOPE" || !tag) {
+      unsettled.push(
+        `${path}: ${lookup.status === "OUT_OF_SCOPE" ? "country out of scope" : "no language tag"}`,
+      );
+      continue;
+    }
+    if (!lookup.regionalAvailable)
+      return { ...base, status: "NOT_EVALUATED", reason: "REGIONAL_LANGUAGES is not available." };
+    applicableCount += 1;
+    const literal = [lookup.policy.expected, ...lookup.policy.regional];
+    if (literal.includes(tag)) continue;
+    if (lookup.policy.accepted.includes(languageKey(tag)))
+      unsettled.push(`${path}: ${tag} is accepted only as a local alias or by letter case`);
+    else failed.push(`${path}.language`);
+  }
+  if (!applicableCount)
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: "No legal or headquarters address in scope with a language tag.",
+    };
+  if (failed.length) return { ...base, status: "FAIL", failedPaths: failed };
+  if (unsettled.length || given < 2)
+    return {
+      ...base,
+      status: "NEEDS_VERIFICATION",
+      reason: unsettled.join("; ") || "Only one address given.",
+    };
+  return { ...base, status: "PASS" };
+}
+
+// C000536 3.0.0 (Consultation, EXCELLENT). Precondition: ISSUED, OtherLegalForm present and not
+// only digits and punctuation, legal address tag present and on LANGUAGE_CHARACTERS.
+// Condition: every character within the range of that language ($STRICT_PATTERN_MATCH). The
+// workbook text does not name the punctuation row; the requirement (T-06 rule 1) allows it. Text
+// that passes only because of punctuation-row characters is NEEDS_VERIFICATION (GLEIF test files
+// 15 and 16 settle it).
+export function evaluateC000536(
+  record: CanonicalEntityPayload,
+  lists: IntakeListSnapshot | undefined,
+): WorkbookEvaluation {
+  const base = {
+    check: "C000536",
+    version: "3.0.0",
+    tag: "Consultation",
+    maturity: "EXCELLENT",
+    source: "LOCAL_WORKBOOK_EVALUATION",
+  } as const;
+  const status = upper(record.registrationInfo?.registrationStatus);
+  if (status !== ISSUED)
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: `RegistrationStatus is ${status || "absent"}.`,
+    };
+  const form =
+    typeof record.otherEntityLegalFormName === "string" ? record.otherEntityLegalFormName : "";
+  if (!form.trim())
+    return { ...base, status: "NOT_APPLICABLE", reason: "OtherLegalForm is absent." };
+  if (!/\p{L}/u.test(form))
+    return {
+      ...base,
+      status: "NOT_APPLICABLE",
+      reason: "OtherLegalForm has only digits and punctuation.",
+    };
+  const key = languageKey(record.legalAddress?.language);
+  if (!key)
+    return { ...base, status: "NOT_APPLICABLE", reason: "The legal address has no language tag." };
+  const preparation = prepareLanguageCharacters(lists);
+  if (!preparation.ok)
+    return { ...base, status: "NOT_EVALUATED", reason: "LANGUAGE_CHARACTERS is not usable." };
+  const language = preparation.prepared.languages.get(key);
+  if (!language)
+    return { ...base, status: "NOT_APPLICABLE", reason: `${key} is not on LANGUAGE_CHARACTERS.` };
+  let usesPunctuation = false;
+  for (const character of form) {
+    const codePoint = character.codePointAt(0) as number;
+    if (language.characters.has(codePoint)) continue;
+    if (preparation.prepared.punctuation.has(codePoint)) {
+      usesPunctuation = true;
+      continue;
+    }
+    return { ...base, status: "FAIL", failedPaths: ["otherEntityLegalFormName"] };
+  }
+  return usesPunctuation
+    ? {
+        ...base,
+        status: "NEEDS_VERIFICATION",
+        reason:
+          "Passes only with characters from the punctuation row, which the workbook condition does not name.",
+      }
     : { ...base, status: "PASS" };
 }

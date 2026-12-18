@@ -42,6 +42,12 @@ import {
   type LegalFormIndex,
 } from "./legalForms";
 import { runCheckDigitAlgorithm } from "./checkDigits";
+import {
+  addressLanguageFor,
+  checkLegalFormCharacters,
+  languageKey,
+  prepareLanguageCharacters,
+} from "./languages";
 import { applyInputMask, checkInputMask } from "./inputMasks";
 import {
   isExpectedRegionLevel,
@@ -2405,6 +2411,249 @@ const altNameEqualsPrevious: IntakeRuleDefinition = {
   },
 };
 
+// ---------------------------------------------------------------------------------------------
+// DQC F6: T-05 (address language, C000519), T-05 rule 4 (language tags, C000334) and T-06 (legal
+// form characters, C000536). The reference data and its preparation live in languages.ts.
+
+const MAX_F6_ITEMS = 50;
+
+// The display name of a language from LANGUAGE_CHARACTERS (for example "Thai"), or the code.
+function languageName(lists: IntakeListSnapshot | undefined, code: string): string {
+  const preparation = prepareLanguageCharacters(lists);
+  const name = preparation.ok ? preparation.prepared.languages.get(code)?.name : undefined;
+  return name || code;
+}
+
+// "é" -> "é (U+00E9)", so invisible characters (zero width, controls) are still shown.
+const describeCharacter = (character: string) =>
+  `${character} (U+${(character.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, "0")})`;
+
+const ADDRESS_TEXT_FIELDS = ["line1", "line2", "line3", "city", "region", "postalCode"] as const;
+
+// T-05: a legal or headquarters address in one of the configured countries is tagged with the
+// administrative language or an accepted regional language. Each address is checked on its own,
+// with its own country. A missing tag is LANGUAGE_TAG_PRESENT's finding, not this rule's.
+// The comparison ignores letter case only; the stored tag is never changed.
+const addressLocalLanguage: IntakeRuleDefinition = {
+  id: "ADDRESS_LOCAL_LANGUAGE",
+  version: "1.0.0",
+  req: "T-05",
+  checks: ["C000519"],
+  fields: ["legalAddress.language", "headquartersAddress.language"],
+  dependsOn: ["legalAddress.country", "headquartersAddress.country"],
+  stages: FULL_STAGES,
+  lists: ["ADDRESS_LANGUAGE_BY_COUNTRY", "REGIONAL_LANGUAGES", "LANGUAGE_CHARACTERS"],
+  evidence: [],
+  defaultSeverity: "WARN",
+  downgradable: true,
+  messageKeys: ["intake.address.localLanguage", "intake.address.localLanguageRegional"],
+  evaluate(payload, run) {
+    const listVersions = versions(run, ["ADDRESS_LANGUAGE_BY_COUNTRY", "REGIONAL_LANGUAGES"]);
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    let notEvaluated: IntakeRuleOutcome | undefined;
+    for (const path of ["legalAddress", "headquartersAddress"] as const) {
+      const address = payload[path];
+      if (!address || typeof address !== "object") continue;
+      const country = countryOf(address);
+      const language = text(address.language).trim();
+      if (!country || !language) continue;
+      const lookup = addressLanguageFor(run.lists, country);
+      if (lookup.status === "UNAVAILABLE") {
+        notEvaluated = missingList("ADDRESS_LANGUAGE_BY_COUNTRY");
+        continue;
+      }
+      if (lookup.status === "OUT_OF_SCOPE") continue;
+      const { policy } = lookup;
+      const key = languageKey(language);
+      if (policy.accepted.includes(key)) {
+        evaluated += 1;
+        continue;
+      }
+      // Without REGIONAL_LANGUAGES a regional code cannot be ruled out: not evaluated.
+      if (!lookup.regionalAvailable) {
+        notEvaluated = missingList("REGIONAL_LANGUAGES");
+        continue;
+      }
+      evaluated += 1;
+      const alternatives = policy.accepted.filter((code) => code !== policy.expected);
+      issues.push({
+        path: `${path}.language`,
+        messageKey: alternatives.length
+          ? "intake.address.localLanguageRegional"
+          : "intake.address.localLanguage",
+        value: language,
+        params: {
+          country,
+          language: policy.expected,
+          languageName: languageName(run.lists, policy.expected),
+          ...(alternatives.length ? { codes: alternatives.join(", ") } : {}),
+        },
+        needsStaffAck: true,
+        // The acknowledgement covers this country, these accepted languages and this address
+        // text only. A change to any of them makes a new warning.
+        identityKey: JSON.stringify([
+          country,
+          policy.accepted,
+          ADDRESS_TEXT_FIELDS.map((field) => text(address[field])),
+        ]),
+      });
+    }
+    return outcome(issues, evaluated, listVersions, notEvaluated);
+  },
+};
+
+// T-05 rule 4 (STVR 2.9; GLEIF C000334): every name and address that is given has a language
+// tag. Only fields whose CDF element takes xml:lang are checked. An empty, space-only or missing
+// tag is refused; the value is never defaulted to English. Whether the tag is a valid code is
+// checked elsewhere (language list, form selects).
+interface LanguageTarget {
+  readonly path: string;
+  readonly given: boolean;
+  readonly language: unknown;
+}
+
+const addressGiven = (address: CanonicalAddress | undefined) =>
+  !!address &&
+  typeof address === "object" &&
+  ["line1", "line2", "line3", "city", "region", "country", "postalCode"].some((field) =>
+    present((address as Record<string, unknown>)[field]),
+  );
+
+function languageTargets(payload: CanonicalEntityPayload): LanguageTarget[] {
+  const out: LanguageTarget[] = [];
+  out.push({
+    path: "legalNameLanguage",
+    given: present(payload.legalName),
+    language: payload.legalNameLanguage,
+  });
+  for (const path of ["legalAddress", "headquartersAddress"] as const) {
+    const address = payload[path];
+    out.push({
+      path: `${path}.language`,
+      given: addressGiven(address),
+      language: address?.language,
+    });
+  }
+  const list = <T>(value: readonly T[] | undefined) =>
+    Array.isArray(value) ? value.slice(0, MAX_F6_ITEMS) : [];
+  list(payload.otherAddress).forEach((address, index) =>
+    out.push({
+      path: `otherAddress.${index}.language`,
+      given: addressGiven(address),
+      language: address?.language,
+    }),
+  );
+  list(payload.entityOtherTransliteratedAddress).forEach((address, index) =>
+    out.push({
+      path: `entityOtherTransliteratedAddress.${index}.language`,
+      given: addressGiven(address),
+      language: address?.language,
+    }),
+  );
+  for (const key of ["otherEntityNames", "transliteratedOtherEntityNames"] as const)
+    list(payload[key]).forEach((name, index) =>
+      out.push({
+        path: `${key}.${index}.language`,
+        given: present(name?.name),
+        language: name?.language,
+      }),
+    );
+  return out;
+}
+
+const languageTagPresent: IntakeRuleDefinition = {
+  id: "LANGUAGE_TAG_PRESENT",
+  version: "1.0.0",
+  req: "T-05",
+  checks: ["C000334"],
+  fields: [
+    "legalNameLanguage",
+    "legalAddress.language",
+    "headquartersAddress.language",
+    "otherAddress[].language",
+    "entityOtherTransliteratedAddress[].language",
+    "otherEntityNames[].language",
+    "transliteratedOtherEntityNames[].language",
+  ],
+  dependsOn: ["legalName", "otherEntityNames[].name", "transliteratedOtherEntityNames[].name"],
+  // Drafts may be incomplete (P-04): a missing tag is reported from client submission on.
+  stages: FULL_STAGES.filter((stage) => stage !== "DRAFT"),
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: true,
+  messageKeys: ["intake.language.tagRequired"],
+  evaluate(payload) {
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    for (const target of languageTargets(payload)) {
+      if (!target.given) continue;
+      evaluated += 1;
+      if (present(target.language)) continue;
+      issues.push({ path: target.path, messageKey: "intake.language.tagRequired", value: "" });
+    }
+    return outcome(issues, evaluated, {});
+  },
+};
+
+// T-06: every character of the free-text legal form is in the legal address language's range or
+// in the punctuation row of LANGUAGE_CHARACTERS. Uses the legal address language only. Not
+// applicable without a letter, without a language, or when the language is genuinely not on a
+// usable list. A missing or unusable list is NOT_EVALUATED, never NOT_APPLICABLE.
+const legalFormScript: IntakeRuleDefinition = {
+  id: "LEGAL_FORM_SCRIPT",
+  version: "1.0.0",
+  req: "T-06",
+  checks: ["C000536"],
+  fields: ["otherEntityLegalFormName"],
+  dependsOn: ["legalAddress.language"],
+  stages: FULL_STAGES,
+  lists: ["LANGUAGE_CHARACTERS"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: true,
+  messageKeys: ["intake.legalForm.scriptMismatch"],
+  evaluate(payload, run) {
+    const value = text(payload.otherEntityLegalFormName);
+    const result = checkLegalFormCharacters(value, payload.legalAddress?.language, run.lists);
+    const listVersions = versions(run, ["LANGUAGE_CHARACTERS"]);
+    if (result.status === "NOT_APPLICABLE") return { status: "NOT_APPLICABLE", listVersions };
+    if (result.status === "NOT_EVALUATED") {
+      if (result.reason === "MISSING") return missingList("LANGUAGE_CHARACTERS");
+      if (result.reason === "TOO_LONG")
+        return {
+          status: "NOT_EVALUATED",
+          unavailable: "INVALID_PAYLOAD",
+          reason: "The legal form text is too long to check.",
+        };
+      return {
+        status: "NOT_EVALUATED",
+        unavailable: "UNUSABLE_REFERENCE_DATA",
+        reason: "LANGUAGE_CHARACTERS could not be prepared.",
+        listVersions,
+      };
+    }
+    if (result.status === "PASS") return { status: "PASS", listVersions };
+    return {
+      status: "FAIL",
+      listVersions,
+      issues: [
+        {
+          path: "otherEntityLegalFormName",
+          messageKey: "intake.legalForm.scriptMismatch",
+          value,
+          params: {
+            language: result.language.code,
+            languageName: result.language.name || result.language.code,
+            characters: result.invalidCharacters.map(describeCharacter).join(", "),
+          },
+        },
+      ],
+    };
+  },
+};
+
 // D-08: no year that starts with 0 (C000394). Checks the raw value, before any parsing.
 
 function dateFields(payload: CanonicalEntityPayload) {
@@ -2517,6 +2766,9 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   successorNamePlaceholder,
   successorNamePunctOnly,
   altNameEqualsPrevious,
+  languageTagPresent,
+  addressLocalLanguage,
+  legalFormScript,
   dateYear,
 ]);
 

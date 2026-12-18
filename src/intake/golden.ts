@@ -221,6 +221,99 @@ export const INTAKE_GOLDEN_LISTS: IntakeListSnapshot = Object.freeze({
         },
       ],
     },
+    // DQC F6 (T-06): rows copied from Language Characters v2.8.2 (GLEIF), unicode_range only
+    // (lang_range is a display column the browser never receives). A subset for tests.
+    LANGUAGE_CHARACTERS: {
+      version: "2.8.2",
+      rows: [
+        {
+          lang: "Bulgarian",
+          lang_code: "bg",
+          unicode_range: "0410-042A, 042C, 042E-044A, 044C, 044E-044F",
+        },
+        {
+          lang: "German",
+          lang_code: "de",
+          unicode_range: "0041-005A, 0061-007A, 00C4, 00D6, 00DC, 00DF, 00E4, 00F6, 00FC",
+        },
+        { lang: "English", lang_code: "en", unicode_range: "0041-005A, 0061-007A" },
+        {
+          lang: "French",
+          lang_code: "fr",
+          unicode_range:
+            "0041-005A, 0061-007A, 00C0, 00C2, 00C6-00CB, 00CE-00CF, 00D4, 00D9, 00DB-00DC, 00E0, 00E2, 00E6-00EB, 00EE-00EF, 00F4, 00F9, 00FB-00FC, 00FF, 0152-0153, 0178",
+        },
+        { lang: "Georgian", lang_code: "ka", unicode_range: "10D0-10F0, 1C90-1CB0" },
+        {
+          lang: "Khmer",
+          lang_code: "km",
+          unicode_range: "1780-179C, 179F-17A2, 17A5-17A7, 17A9-17B3, 17B6-17CB, 17CD, 17D0, 17D2",
+        },
+        { lang: "Korean", lang_code: "ko", unicode_range: "314F, AC00-D7A3" },
+        {
+          lang: "Macedonian",
+          lang_code: "mk",
+          unicode_range:
+            "0403, 0405, 0408-040A, 040C, 040F-0418, 041A-0428, 0430-0438, 043A-0448, 0453, 0455, 0458-045A, 045C, 045F",
+        },
+        {
+          lang: "Dutch",
+          lang_code: "nl",
+          unicode_range:
+            "0041-005A, 0061-007A, 00C0-00C1, 00C4, 00C8-00C9, 00CB-00CD, 00CF, 00D2-00D3, 00D6, 00D9-00DA, 00DC, 00E0-00E1, 00E4, 00E8-00E9, 00EB-00ED, 00EF, 00F2-00F3, 00F6, 00F9-00FA, 00FC, 0132-0133, 0301",
+        },
+        { lang: "Russian", lang_code: "ru", unicode_range: "0401, 0410-044F, 0451" },
+        {
+          lang: "Bashkir",
+          lang_code: "ba",
+          unicode_range:
+            "0401, 0410-044F, 0451, 0492-0493, 0498-0499, 04A0-04A3, 04AA-04AB, 04AE-04AF, 04BA-04BB, 04D8-04D9, 04E8-04E9",
+        },
+        { lang: "Thai", lang_code: "th", unicode_range: "0E01-0E3A, 0E40-0E4E" },
+        {
+          lang: "Ukrainian",
+          lang_code: "uk",
+          unicode_range:
+            "02BC, 0404, 0406-0407, 0410-0429, 042C, 042E-0449, 044C, 044E-044F, 0454, 0456-0457, 0490-0491",
+        },
+        {
+          lang: "Vietnamese",
+          lang_code: "vi",
+          unicode_range:
+            "0041-005A, 0061-007A, 00C0-00C3, 00C8-00CA, 00CC-00CD, 00D2-00D5, 00D9-00DA, 00DD, 00E0-00E3, 00E8-00EA, 00EC-00ED, 00F2-00F5, 00F9-00FA, 00FD, 0102-0103, 0110-0111, 0128-0129, 0168-0169, 01A0-01A1, 01AF-01B0, 1EA0-1EF9",
+        },
+        { lang: "Chinese", lang_code: "zh", unicode_range: "4E00-9FFF" },
+        {
+          lang: "Punctuation",
+          lang_code: "punct",
+          unicode_range:
+            "0009-000A, 0020-0040, 005B-005F, 007B, 007D-007E, 00A0-00AC, 00AE-00BF, 00D7, 00F7, 02B3, 02BC, 02E2, 055A-055F, 058A, 05BE, 05F3-05F4, 0609, 060C-060D, 061B-061C, 061F, 0660-066C, 06D4, 06F0-06F9, 0964-0970, 09E6-09EF, 0AE6-0AEF, 0BE6-0BEF, 0C66-0C6F, 10FB, 1361-1366, 17D4-17D6, 17D9-17DA, 1D48-1D49, 1FBD, 1FBF, 200B, 200E, 2010-2027, 202F-205E, 2070-2071, 2074-208E, 2090-209C, 20A0-20C0, 2100-217F, 2212, 2236, 22EF, 2795-2796, 27E8-27E9, 2E41, 3001-303F, 30FB, 4E00, 4E03, 4E09, 4E5D, 4E8C, 4E94, 516B, 516D, 56DB, FB29, FE00-FE01, FE10-FE13, FE30-FE44, FE49-FE52, FE54-FE63, FE68-FE6B, FF01-FF20, FF3B-FF40, FF5B-FF65, FFE0-FFE6, FFE8-FFEE",
+        },
+      ],
+    },
+    // DQC F6 (T-05): the TNV administrative address language list (the nine countries of the
+    // requirement) and GLEIF's Regional Languages v1.0.0.
+    ADDRESS_LANGUAGE_BY_COUNTRY: {
+      version: "test-1",
+      rows: [
+        { country: "BG", language: "bg", aliases: "" },
+        { country: "GE", language: "ka", aliases: "" },
+        { country: "KH", language: "km", aliases: "" },
+        { country: "KR", language: "ko", aliases: "" },
+        { country: "MK", language: "mk", aliases: "" },
+        { country: "RU", language: "ru", aliases: "ba=bak|cv=chv" },
+        { country: "TH", language: "th", aliases: "" },
+        { country: "UA", language: "uk", aliases: "" },
+        { country: "VN", language: "vi", aliases: "" },
+      ],
+    },
+    REGIONAL_LANGUAGES: {
+      version: "1.0.0",
+      rows: [
+        { jurisdiction: "RU", language_alpha_3_code: "bak" },
+        { jurisdiction: "RU", language_alpha_3_code: "chv" },
+      ],
+    },
     REGION_LEVELS: {
       version: "test-1",
       rows: [
@@ -477,7 +570,24 @@ export const INTAKE_GOLDEN_CONTEXT: IntakeContext = Object.freeze({
   now: "2026-12-01T10:00:00.000Z",
 });
 
+// DQC F6: every golden address carries a language tag (T-05 rule 4). The tag is the country's
+// usual language, so the golden addresses raise no T-05 warning. Test data only.
+export const INTAKE_GOLDEN_ADDRESS_LANGUAGE: Readonly<Record<string, string>> = {
+  BG: "bg",
+  GE: "ka",
+  KH: "km",
+  KR: "ko",
+  MK: "mk",
+  RU: "ru",
+  TH: "th",
+  UA: "uk",
+  VN: "vi",
+  NL: "nl",
+  DE: "de",
+  FR: "fr",
+};
 const address = (country: string, postalCode: string) => ({
+  language: INTAKE_GOLDEN_ADDRESS_LANGUAGE[country] ?? "en",
   line1: "Main Street 1",
   city: "Testville",
   country,
@@ -1266,6 +1376,7 @@ export const INTAKE_GOLDEN_CASES: readonly IntakeGoldenCase[] = Object.freeze([
       legalAddress: { ...address("NL", "3054 VG"), line2: "", line3: "   " },
       otherAddress: [
         {
+          language: "ja",
           line1: "東京都千代田区1-1",
           city: "千代田区",
           country: "NL",
@@ -1285,12 +1396,14 @@ export const INTAKE_GOLDEN_CASES: readonly IntakeGoldenCase[] = Object.freeze([
       ...valid,
       entityOtherTransliteratedAddress: [
         {
+          language: "no",
           line1: "Storgata 1",
           city: "NA",
           country: "NO",
           type: "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
         },
         {
+          language: "nl",
           line1: "Main Street 1",
           line2: "—",
           city: "Testville",

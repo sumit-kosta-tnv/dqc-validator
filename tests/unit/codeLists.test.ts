@@ -187,6 +187,8 @@ describe("row validation", () => {
     expect(
       validateCodeListRows("LANGUAGE_CHARACTERS", [
         { lang: "x", lang_code: "af", lang_range: "a", unicode_range: "0041-005A, 00C1" },
+        // DQC F6: a usable list must have the punctuation row (tested on its own in intakeF6).
+        { lang: "Punctuation", lang_code: "punct", lang_range: "&", unicode_range: "0020-0040" },
       ]).valid,
     ).toBe(true);
     expect(

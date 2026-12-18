@@ -20,3 +20,4 @@ export * from "./inputMasks";
 export * from "./regions";
 export * from "./gleifApplicability";
 export * from "./legalForms";
+export * from "./languages";

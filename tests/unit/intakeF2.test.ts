@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   INTAKE_GOLDEN_CONTEXT,
+  INTAKE_GOLDEN_ADDRESS_LANGUAGE,
   INTAKE_GOLDEN_LISTS,
   INTAKE_GOLDEN_VALID_ENTITY,
   INTAKE_MESSAGES_EN,
@@ -28,6 +29,8 @@ const context = INTAKE_GOLDEN_CONTEXT;
 const lists = INTAKE_GOLDEN_LISTS;
 
 const address = (country: string, extra: Partial<CanonicalAddress> = {}): CanonicalAddress => ({
+  // DQC F6 (T-05 rule 4): every address carries a language tag.
+  language: INTAKE_GOLDEN_ADDRESS_LANGUAGE[country] ?? "en",
   line1: "Main Street 1",
   city: "Testville",
   country,

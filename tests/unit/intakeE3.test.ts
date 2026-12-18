@@ -413,8 +413,10 @@ describe("L-02 legal form text", () => {
     ["8888", "123", "ABC Holdings", ["LEGAL_FORM_TEXT_NO_LETTERS"]],
     ["8888", "123-456", "ABC Holdings", ["LEGAL_FORM_TEXT_NO_LETTERS"]],
     ["8888", "---", "ABC Holdings", ["LEGAL_FORM_OTHER_NAME_PLACEHOLDER"]],
-    ["8888", "Общество с ограниченной ответственностью", "ABC Holdings", []],
-    ["8888", "有限会社", "ABC Holdings", []],
+    // DQC F6: these rows give the legal address the language of the text, so only L-02 is
+    // tested here (T-06 checks the script against the legal address language; see intakeF6).
+    ["8888", "Общество с ограниченной ответственностью", "ABC Holdings", [], "ru"],
+    ["8888", "有限会社", "ABC Holdings", [], "ja"],
     ["9999", "ABC Holdings", "ABC Holdings", ["LEGAL_FORM_TEXT_EQUALS_LEGAL_NAME"]],
     ["9999", "abc holdings", "ABC Holdings", ["LEGAL_FORM_TEXT_EQUALS_LEGAL_NAME"]],
     ["9999", "A.B.C. Holdings", "ABC Holdings", ["LEGAL_FORM_TEXT_EQUALS_LEGAL_NAME"]],
@@ -422,10 +424,16 @@ describe("L-02 legal form text", () => {
     ["9999", "Trust", "ABC Holdings", []],
     ["54M6", "Something", "ABC Holdings", ["LEGAL_FORM_TEXT_NOT_EXPECTED"]],
     ["54M6", "", "ABC Holdings", []],
-  ])("ELF %s, text %j, legal name %j", (code, text, legalName, expected) => {
-    const result = run(form(code, text, legalName));
-    expect(result.hard.map((item) => item.rule)).toEqual(expected);
-  });
+  ] as [string, string, string, string[], string?][])(
+    "ELF %s, text %j, legal name %j",
+    (code, text, legalName, expected, language) => {
+      const given = form(code, text, legalName);
+      const result = run(
+        language ? { ...given, legalAddress: { ...given.legalAddress, language } } : given,
+      );
+      expect(result.hard.map((item) => item.rule)).toEqual(expected);
+    },
+  );
 
   it("TRUST is allowed because its list row is not marked for OtherLegalForm", () => {
     expect(rules(form("9999", "TRUST"))).toEqual([]);

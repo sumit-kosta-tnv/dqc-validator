@@ -62,7 +62,7 @@ describe("intake golden cases", () => {
 describe("evaluateEntity", () => {
   it("returns structured findings with message keys, never text", () => {
     const result = evaluateEntity(
-      { ...valid, legalAddress: { country: "NL", postalCode: "3054VG" } },
+      { ...valid, legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" } },
       lists,
       context,
     );
@@ -89,7 +89,7 @@ describe("evaluateEntity", () => {
 
   it("marks a rule NOT_EVALUATED, never PASS, when its list is missing", () => {
     const result = evaluateEntity(
-      { ...valid, legalAddress: { country: "NL", postalCode: "3054VG" } },
+      { ...valid, legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" } },
       withoutList("POSTAL_CODES"),
       context,
     );
@@ -107,7 +107,7 @@ describe("evaluateEntity", () => {
     const result = evaluateEntity(
       {
         ...valid,
-        legalAddress: { country: "NL", postalCode: "" },
+        legalAddress: { language: "nl", country: "NL", postalCode: "" },
         headquartersAddress: { country: "NL" },
       },
       withoutList("POSTAL_CODES"),
@@ -144,7 +144,10 @@ describe("evaluateEntity", () => {
         },
       },
     };
-    const payload = { ...valid, legalAddress: { country: "NL", postalCode: "3054VG" } };
+    const payload = {
+      ...valid,
+      legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" },
+    };
     expect(evaluateEntity(payload, lists, context).hard).toHaveLength(1);
     expect(evaluateEntity(payload, relaxed, context).hard).toHaveLength(0);
   });
@@ -153,7 +156,7 @@ describe("evaluateEntity", () => {
     const payload = {
       ...valid,
       registrationEntityId: "ABC",
-      legalAddress: { country: "FR", postalCode: "75 008" },
+      legalAddress: { language: "fr", country: "FR", postalCode: "75 008" },
     };
     expect(evaluateEntity(payload, lists, context)).toEqual(
       evaluateEntity(payload, lists, context),
@@ -179,7 +182,7 @@ describe("evaluateEntity", () => {
       },
     };
     const result = evaluateEntity(
-      { ...valid, legalAddress: { country: "NL", postalCode: "3054VG" } },
+      { ...valid, legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" } },
       warnLists,
       context,
     );
@@ -317,7 +320,10 @@ describe("evaluateEntity", () => {
 
 describe("evaluateField", () => {
   it("runs the rules of a field and of the fields it depends on", () => {
-    const payload = { ...valid, legalAddress: { country: "NL", postalCode: "3054VG" } };
+    const payload = {
+      ...valid,
+      legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" },
+    };
     expect(
       evaluateField("legalAddress.postalCode", payload, lists, context).hard.map(
         (item) => item.rule,
@@ -330,7 +336,10 @@ describe("evaluateField", () => {
   });
 
   it("gives the same finding as the full evaluation", () => {
-    const payload = { ...valid, otherAddress: [{ country: "NL", postalCode: "3054VG" }] };
+    const payload = {
+      ...valid,
+      otherAddress: [{ language: "nl", country: "NL", postalCode: "3054VG" }],
+    };
     const field = evaluateField("otherAddress[0].postalCode", payload, lists, context).hard;
     const full = evaluateEntity(payload, lists, context).hard;
     expect(field).toEqual(full);
@@ -344,7 +353,10 @@ describe("evaluateField", () => {
   });
 
   it("is fast enough for a form (Q-01)", () => {
-    const payload = { ...valid, legalAddress: { country: "NL", postalCode: "3054VG" } };
+    const payload = {
+      ...valid,
+      legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" },
+    };
     const start = performance.now();
     for (let index = 0; index < 200; index += 1)
       evaluateField("legalAddress.postalCode", payload, lists, context);
@@ -358,7 +370,7 @@ describe("evaluateBatch", () => {
     const items = [
       valid,
       "bad" as unknown as CanonicalEntityPayload,
-      { ...valid, legalAddress: { country: "NL", postalCode: "3054VG" } },
+      { ...valid, legalAddress: { language: "nl", country: "NL", postalCode: "3054VG" } },
     ];
     const batch = evaluateBatch(
       items,
@@ -393,7 +405,12 @@ describe("normalisation", () => {
       legalName: "  Ölwerk  GmbH ",
       registrationEntityId: " 00123 ",
       entityCreationDate: " 0201-01-01",
-      legalAddress: { country: "NL", postalCode: "3054   vg", line1: "\u00a0Main 1" },
+      legalAddress: {
+        language: "nl",
+        country: "NL",
+        postalCode: "3054   vg",
+        line1: "\u00a0Main 1",
+      },
       otherAddress: [{ postalCode: " ab1 " }],
     };
     const once = normalisePayload(payload);
@@ -484,6 +501,11 @@ describe("messages (P-05)", () => {
           "code",
           "codes",
           "names",
+          // F6 (T-05, T-06): a language code, its name from LANGUAGE_CHARACTERS, and the
+          // disallowed characters of the legal form (shown as "é (U+00E9)").
+          "language",
+          "languageName",
+          "characters",
         ]).toContain(name);
     }
   });

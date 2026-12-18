@@ -92,6 +92,16 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
   "intake.name.required": "Enter the legal name of the entity.",
   "intake.name.placeholder": "Enter the actual legal name, not a placeholder or only punctuation.",
   // DQC F5 (N-01, N-02).
+  // DQC F6 (T-05, T-06).
+  "intake.address.localLanguage":
+    "Addresses in {{country}} should be in {{languageName}} and tagged {{language}}. GLEIF's check is expected to fail with another language.",
+  "intake.address.localLanguageRegional":
+    "Addresses in {{country}} should be in {{languageName}} and tagged {{language}} (also accepted: {{codes}}). GLEIF's check is expected to fail with another language.",
+  "intake.address.languageRecommended":
+    "The usual language for addresses in {{country}} is {{languageName}} ({{language}}).",
+  "intake.language.tagRequired": "Select the language of this value.",
+  "intake.legalForm.scriptMismatch":
+    "Write the legal form in the same language as the legal address ({{languageName}}). Characters not allowed: {{characters}}.",
   "intake.name.successorPlaceholder":
     "Enter the successor entity's actual legal name. {{value}} is not a valid successor name.",
   "intake.name.successorPunctuationOnly":

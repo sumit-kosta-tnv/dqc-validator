@@ -11,6 +11,11 @@
 import { checkListPattern } from "./listPatterns";
 import { isKnownCheckDigitAlgorithm } from "../intake/checkDigits";
 import { checkInputMask, fitsInputMask } from "../intake/inputMasks";
+import {
+  PUNCTUATION_LANGUAGE_CODE,
+  parseLanguageAliases,
+  parseUnicodeRanges,
+} from "../intake/languages";
 
 export type CodeListOwner = "GLEIF" | "TNV";
 export type CodeListFormat = "xlsx" | "csv";
@@ -544,7 +549,13 @@ export const CODE_LIST_DEFINITIONS: readonly CodeListDefinition[] = Object.freez
     owner: "TNV",
     sheetTitles: [],
     formats: fileOnly,
-    columns: [col("country", "country"), col("language", "language")],
+    // DQC F6 (T-05): optional local aliases of accepted languages, "ba=bak|cv=chv". Used only to
+    // compare; a stored language tag is never converted.
+    columns: [
+      col("country", "country"),
+      col("language", "language"),
+      col("aliases", "text", false, { maxLength: 200 }),
+    ],
     key: ["country"],
     allowEmpty: false,
     mandatory: false,
@@ -927,12 +938,44 @@ export function validateCodeListRows(name: string, input: readonly unknown[]): C
   });
   if (definition.projection === "STATE") checkSubdivisionParents(rows, push);
   checkListSemantics(definition.name, rows, push);
+  if (definition.name === "LANGUAGE_CHARACTERS" && rows.length) checkLanguageCharacters(rows, push);
   return {
     valid: issues.length === 0,
     rows: issues.length === 0 ? Object.freeze(rows) : [],
     issues: Object.freeze(issues),
     warnings: Object.freeze(warnings),
   };
+}
+
+// DQC F6 (T-06): every unicode_range must parse into valid code point ranges (no reversed range,
+// nothing above U+10FFFF, no surrogates), and the punctuation row must be there. A list that
+// fails cannot be staged as valid, so it can never become active.
+function checkLanguageCharacters(
+  rows: readonly CodeListRow[],
+  push: (issue: CodeListRowIssue) => void,
+) {
+  let punctuation = 0;
+  rows.forEach((row, index) => {
+    const code = (row["lang_code"] ?? "").toLowerCase();
+    if (code === PUNCTUATION_LANGUAGE_CODE) punctuation += 1;
+    const parsed = parseUnicodeRanges(row["unicode_range"] ?? "");
+    if (!parsed.ok) {
+      push({
+        row: index + 1,
+        column: "unicode_range",
+        code: "INVALID_VALUE",
+        message: `The Unicode range is not valid (${parsed.problem}${parsed.token ? `: ${parsed.token}` : ""}).`,
+      });
+    }
+  });
+  if (punctuation !== 1) {
+    push({
+      row: 0,
+      column: "lang_code",
+      code: "INVALID_VALUE",
+      message: 'The list must have exactly one punctuation row (lang_code "punct").',
+    });
+  }
 }
 
 // Checks that need more than one column. The rows keep their order, so row numbers match the file.
@@ -943,6 +986,25 @@ function checkListSemantics(
 ) {
   rows.forEach((row, index) => {
     const rowNumber = index + 1;
+    // DQC F6 (T-05): one plain language code per country, and well-formed aliases.
+    if (name === "ADDRESS_LANGUAGE_BY_COUNTRY") {
+      if (!/^[a-z]{2,3}$/.test(row["language"] ?? "")) {
+        push({
+          row: rowNumber,
+          column: "language",
+          code: "INVALID_VALUE",
+          message: "The language must be a two- or three-letter language code.",
+        });
+      }
+      if (parseLanguageAliases(row["aliases"] ?? "") === undefined) {
+        push({
+          row: rowNumber,
+          column: "aliases",
+          code: "INVALID_VALUE",
+          message: 'Aliases must be pairs of language codes such as "ba=bak|cv=chv".',
+        });
+      }
+    }
     if (name === "CHECK_DIGIT_REGISTERS") {
       const algorithm = row["algorithm"] ?? "";
       // The list may only name an algorithm that exists in the package. It never holds code.
