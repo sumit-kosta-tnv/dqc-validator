@@ -20,6 +20,13 @@ export interface IntakeListEntry {
 export interface IntakeListSnapshot {
   readonly revision: number;
   readonly lists: Readonly<Record<string, IntakeListEntry | undefined>>;
+  // DQC F2 (A-03): the compact form of ISO_3166_2 sent to browsers instead of the full list:
+  // the countries that have at least one subdivision, and the ISO_3166_2 version it was built
+  // from. The server builds it from the full list (buildCountriesWithSubdivisions).
+  readonly countriesWithSubdivisions?: {
+    readonly version: string;
+    readonly countries: readonly string[];
+  };
 }
 
 export type ListRuleStatus = "PASS" | "FAIL" | "NOT_APPLICABLE" | "NOT_EVALUATED";
@@ -128,7 +135,8 @@ const placeholderCache = new WeakMap<object, { all: Set<string>; otherLegalForm:
 export function isPlaceholderValue(
   snapshot: IntakeListSnapshot | undefined,
   value: unknown,
-  field: "registrationEntityId" | "otherLegalForm",
+  // "address": DQC F2 (A-06, C000440). Every row applies, as for the registration entity ID.
+  field: "registrationEntityId" | "otherLegalForm" | "address",
 ): boolean | undefined {
   const list = entry(snapshot, "PLACEHOLDERS");
   if (!list) return undefined;
@@ -166,6 +174,19 @@ export function checkEntityIdFormat(
   const result = testListPattern(regex, value);
   if (result === undefined) return "FAIL";
   return result ? "PASS" : "FAIL";
+}
+
+// The compiled RA_FORMATS pattern of a register (compiled once per list version). undefined: the
+// list is missing; "NOT_LISTED": the register has no format; null: the pattern is unusable.
+export function entityIdFormatPattern(
+  snapshot: IntakeListSnapshot | undefined,
+  raCode: string,
+): RegExp | null | "NOT_LISTED" | undefined {
+  const list = entry(snapshot, "RA_FORMATS");
+  if (!list) return undefined;
+  const patterns = patternsByKey(list.rows, "registration_authority", "regex");
+  if (!patterns.has(raCode)) return "NOT_LISTED";
+  return patterns.get(raCode) ?? null;
 }
 
 export interface EntityIdCheck {

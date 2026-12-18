@@ -40,6 +40,7 @@ const ADDRESS_FIELDS: readonly (readonly [string, Kind])[] = [
   ["region", "text"],
   ["country", "text"],
   ["postalCode", "postal"],
+  ["mailRouting", "text"],
 ];
 const AUTHORITY_FIELDS: readonly (readonly [string, Kind])[] = [
   ["registrationAuthorityId", "text"],

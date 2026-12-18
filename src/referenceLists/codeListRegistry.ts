@@ -9,6 +9,8 @@
 // the store looks exactly like the row GLEIF publishes.
 
 import { checkListPattern } from "./listPatterns";
+import { isKnownCheckDigitAlgorithm } from "../intake/checkDigits";
+import { checkInputMask, fitsInputMask } from "../intake/inputMasks";
 
 export type CodeListOwner = "GLEIF" | "TNV";
 export type CodeListFormat = "xlsx" | "csv";
@@ -123,7 +125,9 @@ export const CODE_LIST_DEFINITIONS: readonly CodeListDefinition[] = Object.freez
     allowEmpty: false,
     mandatory: true,
     projection: "STATE",
-    client: true,
+    // DQC F2 (A-03): not sent to browsers (thousands of rows). Browsers get the compact
+    // countriesWithSubdivisions and the per-country /states options instead.
+    client: false,
     maxRows: 10000,
     validatorName: "ISO 3166-2",
     note: "The authoritative source is still to be chosen (guidance A03).",
@@ -521,7 +525,8 @@ export const CODE_LIST_DEFINITIONS: readonly CodeListDefinition[] = Object.freez
     formats: fileOnly,
     columns: [
       col("ra", "ra"),
-      col("algorithm", "code", true, { maxLength: 50 }),
+      // Empty means "no local algorithm yet" (guidance E-02 step 1: algorithm is null until written).
+      col("algorithm", "code", false, { maxLength: 50 }),
       col("proven", "enum", true, { values: ["true", "false"] }),
       col("fromCreationDate", "date", false),
     ],
@@ -555,6 +560,11 @@ export const CODE_LIST_DEFINITIONS: readonly CodeListDefinition[] = Object.freez
       // Values separated by "|".
       col("allowedTypes", "text", true, { maxLength: 1000 }),
       col("allowedCodes", "text", false, { maxLength: 10000 }),
+      // DQC F2 (A-04): the Region Code Helper text the row was read from, and the compliance
+      // approval of this reading ("true" only after review). Optional, so files without them
+      // still load; a missing approval means "not approved".
+      col("helperText", "text", false, { maxLength: 1000 }),
+      col("approved", "enum", false, { values: ["true", "false"] }),
     ],
     key: ["country"],
     allowEmpty: false,
@@ -914,12 +924,100 @@ export function validateCodeListRows(name: string, input: readonly unknown[]): C
     }
   });
   if (definition.projection === "STATE") checkSubdivisionParents(rows, push);
+  checkListSemantics(definition.name, rows, push);
   return {
     valid: issues.length === 0,
     rows: issues.length === 0 ? Object.freeze(rows) : [],
     issues: Object.freeze(issues),
     warnings: Object.freeze(warnings),
   };
+}
+
+// Checks that need more than one column. The rows keep their order, so row numbers match the file.
+function checkListSemantics(
+  name: string,
+  rows: readonly CodeListRow[],
+  push: (issue: CodeListRowIssue) => void,
+) {
+  rows.forEach((row, index) => {
+    const rowNumber = index + 1;
+    if (name === "CHECK_DIGIT_REGISTERS") {
+      const algorithm = row["algorithm"] ?? "";
+      // The list may only name an algorithm that exists in the package. It never holds code.
+      if (algorithm && !isKnownCheckDigitAlgorithm(algorithm)) {
+        push({
+          row: rowNumber,
+          column: "algorithm",
+          code: "INVALID_VALUE",
+          message: `Check-digit algorithm "${algorithm}" does not exist in this package version.`,
+        });
+      }
+      // "proven" without an algorithm would be meaningless.
+      if (!algorithm && row["proven"] === "true") {
+        push({
+          row: rowNumber,
+          column: "proven",
+          code: "INVALID_VALUE",
+          message: "A register without an algorithm cannot be proven.",
+        });
+      }
+    }
+    if (name === "RA_INPUT_MASKS") {
+      const mask = row["mask"] ?? "";
+      const problem = checkInputMask(mask);
+      if (problem) {
+        push({
+          row: rowNumber,
+          column: "mask",
+          code: "INVALID_VALUE",
+          message: `The mask is not valid (${problem}). Use # for a letter or digit and only the separators space . / - : ( ).`,
+        });
+      } else if (row["example"] && !fitsInputMask(mask, row["example"])) {
+        push({
+          row: rowNumber,
+          column: "example",
+          code: "INVALID_VALUE",
+          message: "The example does not have the shape of the mask.",
+        });
+      }
+    }
+    // DQC F2 (A-03): a subdivision code always starts with its own country code (IT-MI is in
+    // IT). A row that breaks this would put a region in the wrong country.
+    if (name === "ISO_3166_2" && !(row["code"] ?? "").startsWith(`${row["country_code"] ?? ""}-`)) {
+      push({
+        row: rowNumber,
+        column: "code",
+        code: "INVALID_VALUE",
+        message: "The subdivision code does not start with the country code of the row.",
+      });
+    }
+    // DQC F2 (A-04): every allowed type must be named, and every allowed single code must be a
+    // subdivision code of the row's own country.
+    if (name === "REGION_LEVELS") {
+      const country = row["country"] ?? "";
+      const types = (row["allowedTypes"] ?? "").split("|").map((item) => item.trim());
+      if (types.some((item) => !item)) {
+        push({
+          row: rowNumber,
+          column: "allowedTypes",
+          code: "INVALID_VALUE",
+          message: "Allowed types must be names separated by |, with no empty entry.",
+        });
+      }
+      const codes = (row["allowedCodes"] ?? "")
+        .split("|")
+        .map((item) => item.trim())
+        .filter(Boolean);
+      if (codes.some((code) => !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(code) || !code.startsWith(`${country}-`))) {
+        push({
+          row: rowNumber,
+          column: "allowedCodes",
+          code: "INVALID_VALUE",
+          message: "Allowed codes must be subdivision codes of the row's country, separated by |.",
+        });
+      }
+    }
+  });
 }
 
 // ISO 3166-2: a parent must be in the same list and country, and parents must not form a loop.

@@ -75,7 +75,8 @@ describe("evaluateEntity", () => {
       messageKey: "intake.postal.formatExample",
       params: { country: "NL", example: "3054 VG" },
       suggestion: "3054 VG",
-      checks: ["C000402", "C000539"],
+      // F1: each finding names only the check of its own address (C000402 for the legal address).
+      checks: ["C000402"],
       value: "3054VG",
     });
     expect(finding?.listVersions).toEqual({

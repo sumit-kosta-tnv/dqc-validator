@@ -41,6 +41,8 @@ export interface CanonicalAddress {
   readonly region?: string;
   readonly country?: string;
   readonly postalCode?: string;
+  // DQC F2 (A-06): stored and sent to GLEIF, but no client form has it yet. Checked when present.
+  readonly mailRouting?: string;
 }
 
 export interface CanonicalName {
@@ -204,6 +206,17 @@ export interface IntakeFieldRequirement {
   readonly rules: readonly string[];
   // NOT_EVALUATED when a list the answer depends on is missing.
   readonly status: "KNOWN" | "NOT_EVALUATED";
+  // A format hint to show under the field (message key and parameters), for example
+  // "Format, for example 3054 VG". Never a pattern.
+  readonly hint?: {
+    readonly messageKey: string;
+    readonly params: Readonly<Record<string, string>>;
+  };
+  // DQC F2 (A-03, A-04), region fields only: asked for with a warning when empty (IL, RU), the
+  // subdivision types GLEIF expects (REGION_LEVELS), and the list revision the answer used.
+  readonly recommended?: boolean;
+  readonly expectedTypes?: readonly string[];
+  readonly referenceRevision?: number | null;
 }
 
 export interface IntakeNormalisationChange {

@@ -4,6 +4,11 @@
 // All data here is synthetic. The list snapshot is made up for testing: for example its Dutch
 // pattern needs the space (like Postal Codes v1.5.2 in the requirements), so "3054VG" is refused.
 // It is not an official list and must never be loaded as one.
+//
+// CHECK_DIGIT_REGISTERS here is synthetic too. RA000681 is "proven: false", as in the real
+// configuration (no GLEIF Pre-Check evidence yet). RA000990 and RA000991 are made-up registers
+// that reuse the CNPJ algorithm with "proven: true" only to test the HARD path and the creation
+// date condition. They prove nothing about any real register.
 
 import type { IntakeListSnapshot } from "../referenceLists/referenceRules";
 import type { CanonicalEntityPayload, IntakeContext } from "./types";
@@ -20,6 +25,11 @@ export const INTAKE_GOLDEN_LISTS: IntakeListSnapshot = Object.freeze({
         { country_code: "BR", regex: "^\\d{5}-\\d{3}$" },
         { country_code: "DE", regex: "^\\d{5}$" },
         { country_code: "GB", regex: "^[A-Z]{1,2}\\d[A-Z\\d]? \\d[A-Z]{2}$" },
+        { country_code: "HK", regex: "^(999077)?$" },
+        { country_code: "JM", regex: "^((\\d{1,2})?)$" },
+        { country_code: "LB", regex: "^(\\d{4}( \\d{4})?)$" },
+        // As in the workbook: no anchors. The wrapper must still need a full match.
+        { country_code: "MA", regex: "[1-9]\\d{4}" },
       ],
     },
     POSTAL_CODE_EXAMPLES: {
@@ -29,6 +39,9 @@ export const INTAKE_GOLDEN_LISTS: IntakeListSnapshot = Object.freeze({
         { country: "FR", example: "75008", descriptionKey: "", required: "true" },
         // Contradicts the pattern on purpose: it must never be shown.
         { country: "ES", example: "60001", descriptionKey: "", required: "true" },
+        { country: "HK", example: "", descriptionKey: "", required: "false" },
+        { country: "JM", example: "", descriptionKey: "", required: "false" },
+        { country: "LB", example: "", descriptionKey: "", required: "false" },
       ],
     },
     RA_NO_ENTITY_ID: {
@@ -40,7 +53,38 @@ export const INTAKE_GOLDEN_LISTS: IntakeListSnapshot = Object.freeze({
     },
     RA_FORMATS: {
       version: "test-1",
-      rows: [{ registration_authority: "RA000003", regex: "^\\d{8}$" }],
+      rows: [
+        { registration_authority: "RA000003", regex: "^\\d{8}$" },
+        // Workbook RA Formats v1.12.1 patterns.
+        {
+          registration_authority: "RA000681",
+          regex: "^([0-9A-Z]{2}\\.[0-9A-Z]{3}\\.[0-9A-Z]{3}\\/[0-9A-Z]{4}-\\d{2})$",
+        },
+        { registration_authority: "RA000990", regex: "^[0-9A-Z]{12}\\d{2}$" },
+        { registration_authority: "RA000991", regex: "^[0-9A-Z]{12}\\d{2}$" },
+        { registration_authority: "RA000992", regex: "^\\d{6}$" },
+      ],
+    },
+    RA_INPUT_MASKS: {
+      version: "test-1",
+      rows: [
+        { ra: "RA000681", mask: "##.###.###/####-##", example: "11.222.333/0001-81", nameKey: "" },
+      ],
+    },
+    CHECK_DIGIT_REGISTERS: {
+      version: "test-1",
+      rows: [
+        { ra: "RA000681", algorithm: "CNPJ_MOD11", proven: "false", fromCreationDate: "" },
+        { ra: "RA000990", algorithm: "CNPJ_MOD11", proven: "true", fromCreationDate: "" },
+        {
+          ra: "RA000991",
+          algorithm: "CNPJ_MOD11",
+          proven: "true",
+          fromCreationDate: "2016-01-01",
+        },
+        // No local algorithm: not checked at entry, never reported as a pass.
+        { ra: "RA000992", algorithm: "", proven: "false", fromCreationDate: "" },
+      ],
     },
     PLACEHOLDERS: {
       version: "test-1",
@@ -91,6 +135,8 @@ export interface IntakeGoldenExpectation {
   readonly path: string;
   readonly suggestion?: string;
   readonly messageKey?: string;
+  // When given, the finding's staff-acknowledgement flag must be exactly this.
+  readonly needsStaffAck?: boolean;
 }
 
 export interface IntakeGoldenCase {
@@ -105,6 +151,11 @@ export interface IntakeGoldenCase {
 }
 
 const valid = INTAKE_GOLDEN_VALID_ENTITY;
+const CNPJ = (registrationEntityId: string): CanonicalEntityPayload => ({
+  ...valid,
+  registrationAuthorityId: "RA000681",
+  registrationEntityId,
+});
 
 export const INTAKE_GOLDEN_CASES: readonly IntakeGoldenCase[] = Object.freeze([
   {
@@ -146,9 +197,17 @@ export const INTAKE_GOLDEN_CASES: readonly IntakeGoldenCase[] = Object.freeze([
   {
     id: "P04-POSTAL-003",
     req: "A-01",
-    description: "FR 75 008 is refused without a suggestion",
+    // F1 guidance order: removing spaces is tried first, so "75008" is now suggested.
+    description: "FR 75 008 is refused with the suggestion 75008",
     given: { ...valid, legalAddress: address("FR", "75 008") },
-    expect: [{ rule: "POSTAL_FORMAT", severity: "HARD", path: "legalAddress.postalCode" }],
+    expect: [
+      {
+        rule: "POSTAL_FORMAT",
+        severity: "HARD",
+        path: "legalAddress.postalCode",
+        suggestion: "75008",
+      },
+    ],
   },
   {
     id: "P04-POSTAL-004",
@@ -330,6 +389,234 @@ export const INTAKE_GOLDEN_CASES: readonly IntakeGoldenCase[] = Object.freeze([
       { rule: "ENTITY_ID_PLACEHOLDER", severity: "HARD", path: "registrationEntityId" },
     ],
   },
+  {
+    id: "F1-A01-OTHER-001",
+    req: "A-01",
+    description: "An other address is checked the same way (C000539)",
+    given: { ...valid, otherAddress: [{ ...address("BR", "01310100"), type: "BRANCH" }] },
+    expect: [
+      {
+        rule: "POSTAL_FORMAT",
+        severity: "HARD",
+        path: "otherAddress.0.postalCode",
+        suggestion: "01310-100",
+      },
+    ],
+  },
+  {
+    id: "F1-A01-TRANS-001",
+    req: "A-01",
+    description: "A transliterated address is checked the same way (C000539)",
+    given: {
+      ...valid,
+      entityOtherTransliteratedAddress: [{ ...address("NL", "3054VG"), type: "AUTO" }],
+    },
+    expect: [
+      {
+        rule: "POSTAL_FORMAT",
+        severity: "HARD",
+        path: "entityOtherTransliteratedAddress.0.postalCode",
+        suggestion: "3054 VG",
+      },
+    ],
+  },
+  {
+    id: "F1-A01-HK-001",
+    req: "A-01",
+    description: "HK 999077 is accepted",
+    given: { ...valid, legalAddress: address("HK", "999077") },
+    expect: [],
+  },
+  {
+    id: "F1-A01-HK-002",
+    req: "A-01",
+    description: "HK 123456 is refused",
+    given: { ...valid, legalAddress: address("HK", "123456") },
+    expect: [{ rule: "POSTAL_FORMAT", severity: "HARD", path: "legalAddress.postalCode" }],
+  },
+  {
+    id: "F1-A01-MA-001",
+    req: "A-01",
+    description: "MA 123456 is refused although the unanchored pattern finds 12345 inside it",
+    given: { ...valid, legalAddress: address("MA", "123456") },
+    expect: [{ rule: "POSTAL_FORMAT", severity: "HARD", path: "legalAddress.postalCode" }],
+  },
+  {
+    id: "F1-A01-NOTLISTED-001",
+    req: "A-01",
+    description: "A country not on the list accepts any value",
+    given: { ...valid, legalAddress: address("AE", "anything 123") },
+    expect: [],
+  },
+  {
+    id: "F1-A02-001",
+    req: "A-02",
+    description: "DE legal address without a postal code is refused",
+    given: { ...valid, legalAddress: address("DE", "") },
+    expect: [
+      {
+        rule: "POSTAL_REQUIRED",
+        severity: "HARD",
+        path: "legalAddress.postalCode",
+        messageKey: "intake.postal.required",
+      },
+    ],
+  },
+  {
+    id: "F1-A02-002",
+    req: "A-02",
+    description: "HK, JM and LB addresses without a postal code are accepted",
+    given: {
+      ...valid,
+      legalAddress: address("HK", ""),
+      headquartersAddress: address("JM", ""),
+      otherAddress: [{ ...address("LB", ""), type: "BRANCH" }],
+    },
+    expect: [],
+  },
+  {
+    id: "F1-A02-003",
+    req: "A-02",
+    description: "AE (not on the list) without a postal code is accepted",
+    given: { ...valid, legalAddress: address("AE", "") },
+    expect: [],
+  },
+  {
+    id: "F1-A02-004",
+    req: "A-02",
+    description: "A postal code of only spaces counts as empty",
+    given: { ...valid, headquartersAddress: address("DE", "   ") },
+    expect: [{ rule: "POSTAL_REQUIRED", severity: "HARD", path: "headquartersAddress.postalCode" }],
+  },
+  {
+    id: "F1-E01-001",
+    req: "E-01",
+    description: "RA000681 11.222.333/0001-81 is accepted",
+    given: CNPJ("11.222.333/0001-81"),
+    expect: [],
+  },
+  {
+    id: "F1-E01-002",
+    req: "E-01",
+    description: "RA000681 11222333000181 is refused with the CNPJ form as a suggestion",
+    given: CNPJ("11222333000181"),
+    expect: [
+      {
+        rule: "ENTITY_ID_FORMAT",
+        severity: "HARD",
+        path: "registrationEntityId",
+        suggestion: "11.222.333/0001-81",
+        messageKey: "intake.entityId.formatExample",
+      },
+    ],
+  },
+  {
+    id: "F1-E01-004",
+    req: "E-01",
+    description: "A register with no format accepts any number",
+    given: { ...valid, registrationAuthorityId: "RA000004", registrationEntityId: "x-1 / 2" },
+    expect: [],
+  },
+  {
+    id: "F1-E01-006",
+    req: "E-01",
+    description: "Validation authority and other validation authority numbers are checked too",
+    given: {
+      ...valid,
+      validationAuthority: {
+        registrationAuthorityId: "RA000681",
+        registrationEntityId: "11222333000181",
+      },
+      otherValidationAuthority: [
+        { registrationAuthorityId: "RA000003", registrationEntityId: "1234 5678" },
+      ],
+    },
+    expect: [
+      {
+        rule: "ENTITY_ID_FORMAT",
+        severity: "HARD",
+        path: "validationAuthority.registrationEntityId",
+        suggestion: "11.222.333/0001-81",
+      },
+      {
+        rule: "ENTITY_ID_FORMAT",
+        severity: "HARD",
+        path: "otherValidationAuthority.0.registrationEntityId",
+        suggestion: "12345678",
+      },
+    ],
+  },
+  {
+    id: "F1-E02-001",
+    req: "E-02",
+    description: "The letters-and-digits CNPJ 12.ABC.345/01DE-35 is accepted",
+    given: CNPJ("12.ABC.345/01DE-35"),
+    expect: [],
+  },
+  {
+    id: "F1-E02-002",
+    req: "E-02",
+    description: "CNPJ with a wrong check digit, algorithm not proven yet: plain warning, no ack",
+    given: CNPJ("11.222.333/0001-82"),
+    expect: [
+      {
+        rule: "ENTITY_ID_CHECK_DIGIT",
+        severity: "WARN",
+        path: "registrationEntityId",
+        messageKey: "intake.entityId.cnpjCheckDigit",
+        needsStaffAck: false,
+      },
+    ],
+  },
+  {
+    id: "F1-E02-003",
+    req: "E-02",
+    description: "A proven algorithm and a wrong check digit: hard stop",
+    given: {
+      ...valid,
+      registrationAuthorityId: "RA000990",
+      registrationEntityId: "11222333000182",
+    },
+    expect: [{ rule: "ENTITY_ID_CHECK_DIGIT", severity: "HARD", path: "registrationEntityId" }],
+  },
+  {
+    id: "F1-E02-004",
+    req: "E-02",
+    description: "Creation date before fromCreationDate (2015-12-31): not checked",
+    given: {
+      ...valid,
+      registrationAuthorityId: "RA000991",
+      registrationEntityId: "11222333000182",
+      entityCreationDate: "2015-12-31",
+    },
+    expect: [],
+  },
+  {
+    id: "F1-E02-005",
+    req: "E-02",
+    description: "Creation date on fromCreationDate (2016-01-01): checked",
+    given: {
+      ...valid,
+      registrationAuthorityId: "RA000991",
+      registrationEntityId: "11222333000182",
+      entityCreationDate: "2016-01-01",
+    },
+    expect: [{ rule: "ENTITY_ID_CHECK_DIGIT", severity: "HARD", path: "registrationEntityId" }],
+  },
+  {
+    id: "F1-E02-006",
+    req: "E-02",
+    description: "A number that fails E-01 gets only the format finding",
+    given: CNPJ("11.222.333/0001-8X"),
+    expect: [{ rule: "ENTITY_ID_FORMAT", severity: "HARD", path: "registrationEntityId" }],
+  },
+  {
+    id: "F1-E02-007",
+    req: "E-02",
+    description: "A register with no local algorithm gets no check-digit finding",
+    given: { ...valid, registrationAuthorityId: "RA000992", registrationEntityId: "123456" },
+    expect: [],
+  },
 ] satisfies IntakeGoldenCase[]);
 
 // The lists with the severity rows of one case applied.
@@ -361,6 +648,7 @@ export function compareGoldenFindings(
     path: string;
     suggestion?: string;
     messageKey?: string;
+    needsStaffAck?: boolean;
   }[],
 ): string[] {
   const key = (item: { rule: string; severity: string; path: string; suggestion?: string }) =>
@@ -374,11 +662,20 @@ export function compareGoldenFindings(
     );
   }
   for (const expected of goldenCase.expect) {
-    if (!expected.messageKey) continue;
+    if (!expected.messageKey && expected.needsStaffAck === undefined) continue;
     const match = findings.find(
       (item) => item.rule === expected.rule && item.path === expected.path,
     );
-    if (match && match.messageKey !== expected.messageKey) {
+    if (
+      match &&
+      expected.needsStaffAck !== undefined &&
+      (match.needsStaffAck ?? false) !== expected.needsStaffAck
+    ) {
+      problems.push(
+        `${goldenCase.id}: expected needsStaffAck ${String(expected.needsStaffAck)}, got ${String(match.needsStaffAck)}`,
+      );
+    }
+    if (match && expected.messageKey && match.messageKey !== expected.messageKey) {
       problems.push(
         `${goldenCase.id}: expected message ${expected.messageKey}, got ${match.messageKey ?? "none"}`,
       );

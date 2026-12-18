@@ -13,6 +13,7 @@ import {
   NO_REGISTRATION_AUTHORITY,
   OTHER_REGISTRATION_AUTHORITY,
   checkEntityIdFormat,
+  entityIdFormatPattern,
   getEntityIdAvailability,
   isPlaceholderValue,
   isPunctuationOnly,
@@ -30,6 +31,8 @@ import {
   type ElfRequestEvidence,
 } from "./elfEvidence";
 import { gleifNormalized, normalisePostalCode } from "./normalise";
+import { runCheckDigitAlgorithm } from "./checkDigits";
+import { applyInputMask, checkInputMask } from "./inputMasks";
 import type {
   CanonicalAddress,
   CanonicalEntityPayload,
@@ -51,6 +54,14 @@ export interface IntakeRuleIssue {
   // for the registration authority and C000348 for the validation authority). Must be a subset
   // of the rule's checks.
   readonly checks?: readonly string[];
+  // A rule may lower one finding to a warning (for example E-02 with an algorithm that is not
+  // proven yet). A finding can never be raised above the rule's severity this way.
+  readonly severity?: "WARN";
+  // Overrides the default "warnings need staff acknowledgement".
+  readonly needsStaffAck?: boolean;
+  // Extra text that is part of the finding's identity (DQC F2: REGION_LEVEL adds the country's
+  // REGION_LEVELS row, so an acknowledgement given under one mapping does not cover another).
+  readonly identityKey?: string;
 }
 
 export interface IntakeRuleOutcome {
@@ -137,26 +148,49 @@ function outcome(
 }
 
 // ---------------------------------------------------------------------------------------------
-// A-01 Postal codes follow the country's format (C000402, C000539).
+// A-01 Postal codes follow the country's format (C000402, C000539) and A-02 Postal code required
+// where the country uses one (C000433).
 
-function addresses(payload: CanonicalEntityPayload) {
-  const out: { path: string; address: CanonicalAddress }[] = [];
-  if (payload.legalAddress) out.push({ path: "legalAddress", address: payload.legalAddress });
-  if (payload.headquartersAddress)
-    out.push({ path: "headquartersAddress", address: payload.headquartersAddress });
-  (Array.isArray(payload.otherAddress) ? payload.otherAddress : []).forEach((address, index) => {
-    if (address && typeof address === "object")
-      out.push({ path: `otherAddress.${index}`, address });
-  });
+interface AddressTarget {
+  readonly path: string;
+  readonly address: CanonicalAddress;
+  // C000402 for the legal and headquarters addresses, C000539 for other and transliterated ones.
+  readonly formatCheck: "C000402" | "C000539";
+  readonly transliterated: boolean;
+}
+
+function addresses(payload: CanonicalEntityPayload): AddressTarget[] {
+  const out: AddressTarget[] = [];
+  const add = (
+    path: string,
+    address: unknown,
+    formatCheck: AddressTarget["formatCheck"],
+    transliterated: boolean,
+  ) => {
+    if (address && typeof address === "object" && !Array.isArray(address))
+      out.push({ path, address: address as CanonicalAddress, formatCheck, transliterated });
+  };
+  add("legalAddress", payload.legalAddress, "C000402", false);
+  add("headquartersAddress", payload.headquartersAddress, "C000402", false);
+  (Array.isArray(payload.otherAddress) ? payload.otherAddress : []).forEach((address, index) =>
+    add(`otherAddress.${index}`, address, "C000539", false),
+  );
+  (Array.isArray(payload.entityOtherTransliteratedAddress)
+    ? payload.entityOtherTransliteratedAddress
+    : []
+  ).forEach((address, index) =>
+    add(`entityOtherTransliteratedAddress.${index}`, address, "C000539", true),
+  );
   return out;
 }
 
 type PostalLookup = Map<string, RegExp | null>;
 const postalCache = new WeakMap<object, PostalLookup>();
 
-// One pattern per country. A country listed twice, or with a pattern that cannot be compiled
-// safely, cannot be checked (null).
-function postalPatterns(rows: readonly Readonly<Record<string, string>>[]): PostalLookup {
+// One pattern per country, compiled once per list version (the rows array is the cache key).
+// A country listed twice, or with a pattern that cannot be compiled safely, cannot be checked
+// (null): it is reported as not evaluated, never replaced by a weaker pattern.
+export function postalPatterns(rows: readonly Readonly<Record<string, string>>[]): PostalLookup {
   let map = postalCache.get(rows);
   if (map) return map;
   map = new Map();
@@ -178,47 +212,64 @@ function postalPatterns(rows: readonly Readonly<Record<string, string>>[]): Post
   return map;
 }
 
-const MAX_SUGGESTION_LENGTH = 32;
+export const MAX_POSTAL_SUGGESTION_LENGTH = 32;
 
-// A-01 rule 4: offer a value only when it is the entered value with capitals and squeezed spaces,
-// or with one standard space or hyphen inserted. Nothing else is ever proposed. When more than
-// one insertion would match, no suggestion is made, because the right one cannot be known.
-function postalSuggestion(value: string, pattern: RegExp): string | undefined {
+// A-01 rule 4 and the guidance order: try, in this order, and take the first candidate that
+// matches the active pattern: (0) capitals and squeezed spaces, (1) remove all spaces,
+// (2) remove hyphens, (3) insert one space at each position, (4) insert one hyphen at each
+// position. At most 2 + 2 x 33 candidates. A candidate equal to the entered value is never
+// offered. The suggestion is only offered; it is never applied.
+export function postalSuggestion(value: string, pattern: RegExp): string | undefined {
   const base = normalisePostalCode(value);
-  if (base !== value && testListPattern(pattern, base) === true) return base;
-  if (base.length < 2 || base.length > MAX_SUGGESTION_LENGTH || /[ -]/.test(base)) return undefined;
-  const matches = new Set<string>();
-  for (let index = 1; index < base.length; index += 1) {
-    for (const separator of [" ", "-"]) {
-      const candidate = base.slice(0, index) + separator + base.slice(index);
-      if (testListPattern(pattern, candidate) === true) matches.add(candidate);
+  if (base.length === 0 || base.length > MAX_POSTAL_SUGGESTION_LENGTH) return undefined;
+  const candidates: string[] = [base, base.replace(/ /g, ""), base.replace(/-/g, "")];
+  for (const separator of [" ", "-"]) {
+    for (let index = 1; index < base.length; index += 1) {
+      candidates.push(base.slice(0, index) + separator + base.slice(index));
     }
   }
-  return matches.size === 1 ? [...matches][0] : undefined;
+  for (const candidate of candidates) {
+    if (candidate === value || candidate.length === 0) continue;
+    if (testListPattern(pattern, candidate) === true) return candidate;
+  }
+  return undefined;
 }
 
-function postalExample(
-  run: IntakeRunContext,
+// The example for a country, only when the active pattern accepts it.
+export function postalExampleFor(
+  lists: IntakeListSnapshot | undefined,
   country: string,
-  pattern: RegExp,
 ): string | undefined {
-  const rows = listOf(run, "POSTAL_CODE_EXAMPLES")?.rows ?? [];
-  const example = rows.find((row) => row["country"] === country)?.["example"];
+  const postal = lists?.lists?.["POSTAL_CODES"];
+  if (!postal || !Array.isArray(postal.rows)) return undefined;
+  const pattern = postalPatterns(postal.rows).get(country);
+  if (!pattern) return undefined;
+  const examples = lists?.lists?.["POSTAL_CODE_EXAMPLES"];
+  const row = Array.isArray(examples?.rows)
+    ? examples.rows.find((item) => item["country"] === country)
+    : undefined;
+  const example = row?.["example"];
   // An example that the active pattern refuses would mislead people, so it is not shown.
   return example && testListPattern(pattern, example) === true ? example : undefined;
 }
 
 const postalFormat: IntakeRuleDefinition = {
   id: "POSTAL_FORMAT",
-  version: "1.0.0",
+  version: "1.1.0",
   req: "A-01",
   checks: ["C000402", "C000539"],
   fields: [
     "legalAddress.postalCode",
     "headquartersAddress.postalCode",
     "otherAddress[].postalCode",
+    "entityOtherTransliteratedAddress[].postalCode",
   ],
-  dependsOn: ["legalAddress.country", "headquartersAddress.country", "otherAddress[].country"],
+  dependsOn: [
+    "legalAddress.country",
+    "headquartersAddress.country",
+    "otherAddress[].country",
+    "entityOtherTransliteratedAddress[].country",
+  ],
   stages: FULL_STAGES,
   lists: ["POSTAL_CODES"],
   evidence: [],
@@ -231,9 +282,10 @@ const postalFormat: IntakeRuleDefinition = {
     const issues: IntakeRuleIssue[] = [];
     let evaluated = 0;
     let notEvaluated: IntakeRuleOutcome | undefined;
-    for (const { path, address } of addresses(payload)) {
+    for (const { path, address, formatCheck } of addresses(payload)) {
       const country = text(address.country).trim().toUpperCase();
       const value = text(address.postalCode);
+      // An empty postal code is A-02's concern, never a format problem.
       if (!country || !present(value)) continue;
       if (!list) return missingList("POSTAL_CODES");
       const patterns = postalPatterns(list.rows);
@@ -249,17 +301,82 @@ const postalFormat: IntakeRuleDefinition = {
       }
       evaluated += 1;
       if (testListPattern(pattern, value) === true) continue;
-      const example = postalExample(run, country, pattern);
+      const example = postalExampleFor(run.lists, country);
       const suggestion = postalSuggestion(value, pattern);
       issues.push({
         path: `${path}.postalCode`,
         messageKey: example ? "intake.postal.formatExample" : "intake.postal.format",
         value,
         params: example ? { country, example } : { country },
+        checks: [formatCheck],
         ...(suggestion ? { suggestion } : {}),
       });
     }
     return outcome(issues, evaluated, listVersions, notEvaluated);
+  },
+};
+
+// A-02: whether a country needs a postal code. Required when the country is on POSTAL_CODES and
+// its POSTAL_CODE_EXAMPLES row does not say required = false (HK, JM and LB in the approved
+// configuration). A country not on POSTAL_CODES never needs one. Undefined when a list the
+// answer depends on is not available (never read as "not required").
+export function postalCodeRequired(
+  lists: IntakeListSnapshot | undefined,
+  country: string,
+): boolean | undefined {
+  const postal = lists?.lists?.["POSTAL_CODES"];
+  if (!postal || !Array.isArray(postal.rows)) return undefined;
+  const code = country.trim().toUpperCase();
+  if (!code) return false;
+  if (!postal.rows.some((row) => row["country_code"] === code)) return false;
+  const examples = lists?.lists?.["POSTAL_CODE_EXAMPLES"];
+  if (!examples || !Array.isArray(examples.rows)) return undefined;
+  const row = examples.rows.find((item) => item["country"] === code);
+  return row?.["required"] !== "false";
+}
+
+// Legal, headquarters and other addresses. Transliterated addresses are covered by T-02 (every
+// element of the original address must be in its transliteration).
+const postalRequired: IntakeRuleDefinition = {
+  id: "POSTAL_REQUIRED",
+  version: "1.0.0",
+  req: "A-02",
+  checks: ["C000433"],
+  fields: [
+    "legalAddress.postalCode",
+    "headquartersAddress.postalCode",
+    "otherAddress[].postalCode",
+  ],
+  dependsOn: ["legalAddress.country", "headquartersAddress.country", "otherAddress[].country"],
+  stages: FULL_STAGES,
+  lists: ["POSTAL_CODES", "POSTAL_CODE_EXAMPLES"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: true,
+  messageKeys: ["intake.postal.required"],
+  evaluate(payload, run) {
+    const listVersions = versions(run, ["POSTAL_CODES", "POSTAL_CODE_EXAMPLES"]);
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    for (const { path, address, transliterated } of addresses(payload)) {
+      if (transliterated) continue;
+      const country = text(address.country).trim().toUpperCase();
+      if (!country) continue;
+      const required = postalCodeRequired(run.lists, country);
+      if (required === undefined) {
+        return missingList(listOf(run, "POSTAL_CODES") ? "POSTAL_CODE_EXAMPLES" : "POSTAL_CODES");
+      }
+      if (!required) continue;
+      evaluated += 1;
+      if (present(normalisePostalCode(text(address.postalCode)))) continue;
+      issues.push({
+        path: `${path}.postalCode`,
+        messageKey: "intake.postal.required",
+        value: "",
+        params: { country },
+      });
+    }
+    return outcome(issues, evaluated, listVersions);
   },
 };
 
@@ -511,20 +628,79 @@ const entityIdPunctuation = entityIdRule(
   },
 );
 
+// E-01 (C000276 registration, C000346 validation, C000347 other validation authority).
+const FORMAT_CHECK: Readonly<Record<SlotKind, string>> = {
+  RA: "C000276",
+  VA: "C000346",
+  OTHER_VA: "C000347",
+};
+export const MAX_ENTITY_ID_SUGGESTION_INPUT = 64;
+const upperAscii = (value: string) => value.replace(/[a-z]/g, (char) => char.toUpperCase());
+
+function inputMaskRow(lists: IntakeListSnapshot | undefined, ra: string) {
+  const rows = lists?.lists?.["RA_INPUT_MASKS"]?.rows;
+  if (!Array.isArray(rows)) return undefined;
+  const row = rows.find((item) => item["ra"] === ra);
+  return row && !checkInputMask(row["mask"]) ? row : undefined;
+}
+
+// The RA_INPUT_MASKS example of a register, only when the active RA pattern accepts it.
+export function entityIdExampleFor(
+  lists: IntakeListSnapshot | undefined,
+  ra: string,
+): string | undefined {
+  const pattern = entityIdFormatPattern(lists, ra);
+  const example = inputMaskRow(lists, ra)?.["example"];
+  if (!example || !(pattern instanceof RegExp)) return undefined;
+  return testListPattern(pattern, example) === true ? example : undefined;
+}
+
+// Guidance E-01 step 2: generic corrections first (remove spaces, capitals, remove punctuation),
+// then the register's input mask. Only a candidate that fully matches the active pattern is
+// offered, and never the entered value itself. No letter or digit is ever added or replaced;
+// only ASCII letters are put in capitals.
+export function entityIdSuggestion(
+  value: string,
+  pattern: RegExp,
+  mask: string | undefined,
+): string | undefined {
+  if (value.length === 0 || value.length > MAX_ENTITY_ID_SUGGESTION_INPUT) return undefined;
+  const noSpaces = value.replace(/\s+/g, "");
+  const candidates = [
+    noSpaces,
+    upperAscii(value),
+    upperAscii(noSpaces),
+    upperAscii(noSpaces).replace(/[\p{P}\p{S}]/gu, ""),
+  ];
+  if (mask) {
+    const masked = applyInputMask(mask, value);
+    if (masked) candidates.push(masked);
+  }
+  for (const candidate of candidates) {
+    if (candidate === value || candidate.length === 0) continue;
+    if (testListPattern(pattern, candidate) === true) return candidate;
+  }
+  return undefined;
+}
+
+// A value that an E-03 or E-04 rule already reports (placeholder, punctuation only, a number
+// for a register that never issues one) gets no format or check-digit finding as well.
+function reportedByPrerequisite(slot: AuthoritySlot, run: IntakeRunContext): boolean {
+  if (isPunctuationOnly(slot.value)) return true;
+  if (isPlaceholderValue(run.lists, slot.value, "registrationEntityId") === true) return true;
+  return getEntityIdAvailability(run.lists, slot.ra) === ENTITY_ID_NEVER;
+}
+
 const entityIdFormat = entityIdRule(
   "ENTITY_ID_FORMAT",
   "E-01",
-  ["C000276", "C000346"],
+  ["C000276", "C000346", "C000347"],
   FULL_STAGES,
   ["RA_FORMATS"],
-  ["intake.entityId.format"],
+  ["intake.entityId.format", "intake.entityId.formatExample"],
   (slot, run) => {
     if (!listedRegister(slot) || !present(slot.value)) return null;
-    // A placeholder, a punctuation-only value or a number that must not exist is reported by its
-    // own rule; reporting a format problem as well would only repeat it.
-    if (isPunctuationOnly(slot.value)) return null;
-    if (isPlaceholderValue(run.lists, slot.value, "registrationEntityId") === true) return null;
-    if (getEntityIdAvailability(run.lists, slot.ra) === ENTITY_ID_NEVER) return null;
+    if (reportedByPrerequisite(slot, run)) return null;
     const result = checkEntityIdFormat(run.lists, slot.ra, slot.value);
     if (result === "NOT_EVALUATED") {
       return listOf(run, "RA_FORMATS")
@@ -536,14 +712,136 @@ const entityIdFormat = entityIdRule(
         : missingList("RA_FORMATS");
     }
     if (result !== "FAIL") return { status: result };
+    const pattern = entityIdFormatPattern(run.lists, slot.ra);
+    const suggestion =
+      pattern instanceof RegExp
+        ? entityIdSuggestion(slot.value, pattern, inputMaskRow(run.lists, slot.ra)?.["mask"])
+        : undefined;
+    const example = entityIdExampleFor(run.lists, slot.ra);
     return {
       path: `${slot.prefix}registrationEntityId`,
-      messageKey: "intake.entityId.format",
+      messageKey: example ? "intake.entityId.formatExample" : "intake.entityId.format",
       value: slot.value,
+      checks: [FORMAT_CHECK[slot.kind]],
+      params: example ? { authority: slot.ra, example } : { authority: slot.ra },
+      ...(suggestion ? { suggestion } : {}),
     };
   },
   true,
 );
+
+// E-02 (C000501): check digits, from CHECK_DIGIT_REGISTERS rows { ra, algorithm, proven,
+// fromCreationDate }. Runs only when the number passed E-01 (C000501 itself requires the format
+// match). Proven algorithm: HARD. Algorithm not proven yet: a plain WARN without staff
+// acknowledgement. No algorithm (empty): not checked here; GLEIF's Pre-Check still checks it.
+// An unknown algorithm id is a configuration error (not evaluated, never a pass).
+
+function utcInstant(value: unknown): Date | undefined {
+  if (typeof value !== "string") return undefined;
+  const textValue = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(textValue)) {
+    const date = new Date(`${textValue}T00:00:00.000Z`);
+    return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== textValue
+      ? undefined
+      : date;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(textValue))
+    return undefined;
+  const date = new Date(textValue);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+const CHECK_DIGIT_MESSAGE: Readonly<Record<string, IntakeMessageKey>> = {
+  CNPJ_MOD11: "intake.entityId.cnpjCheckDigit",
+};
+
+const entityIdCheckDigit: IntakeRuleDefinition = {
+  id: "ENTITY_ID_CHECK_DIGIT",
+  version: "1.0.0",
+  req: "E-02",
+  checks: ["C000501"],
+  fields: ENTITY_ID_FIELDS,
+  dependsOn: [...ENTITY_ID_DEPENDS, "entityCreationDate"],
+  stages: FULL_STAGES,
+  lists: ["RA_FORMATS", "CHECK_DIGIT_REGISTERS"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: false,
+  messageKeys: ["intake.entityId.checkDigit", "intake.entityId.cnpjCheckDigit"],
+  evaluate(payload, run) {
+    const listVersions = versions(run, ["RA_FORMATS", "CHECK_DIGIT_REGISTERS"]);
+    const issues: IntakeRuleIssue[] = [];
+    const notLocal: string[] = [];
+    let evaluated = 0;
+    let notEvaluated: IntakeRuleOutcome | undefined;
+    for (const slot of authoritySlots(payload)) {
+      if (!listedRegister(slot) || !present(slot.value)) continue;
+      if (reportedByPrerequisite(slot, run)) continue;
+      // FAIL: E-01 reports it (no cascade). NOT_APPLICABLE: C000501 needs a format match.
+      // NOT_EVALUATED: ENTITY_ID_FORMAT already reports the unusable list.
+      if (checkEntityIdFormat(run.lists, slot.ra, slot.value) !== "PASS") continue;
+      const list = listOf(run, "CHECK_DIGIT_REGISTERS");
+      if (!list) return { ...missingList("CHECK_DIGIT_REGISTERS"), listVersions };
+      const row = list.rows.find((item) => item["ra"] === slot.ra);
+      if (!row) continue;
+      const from = row["fromCreationDate"];
+      if (from) {
+        const limit = utcInstant(from);
+        if (!limit) {
+          notEvaluated = {
+            status: "NOT_EVALUATED",
+            unavailable: "UNUSABLE_REFERENCE_DATA",
+            reason: `The creation date condition of register ${slot.ra} cannot be read.`,
+          };
+          continue;
+        }
+        const created = utcInstant(payload.entityCreationDate);
+        if (!created) {
+          notEvaluated = {
+            status: "NOT_EVALUATED",
+            unavailable: "INVALID_PAYLOAD",
+            reason: `The entity creation date is needed to decide whether the check digits of register ${slot.ra} apply.`,
+          };
+          continue;
+        }
+        if (created.getTime() < limit.getTime()) continue;
+      }
+      const algorithm = row["algorithm"] ?? "";
+      if (!algorithm) {
+        notLocal.push(slot.ra);
+        continue;
+      }
+      const result = runCheckDigitAlgorithm(algorithm, slot.value);
+      if (result === "UNKNOWN_ALGORITHM") {
+        notEvaluated = {
+          status: "NOT_EVALUATED",
+          unavailable: "UNUSABLE_REFERENCE_DATA",
+          reason: `Check-digit algorithm ${algorithm} of register ${slot.ra} is not known.`,
+        };
+        continue;
+      }
+      evaluated += 1;
+      if (result === "VALID") continue;
+      const proven = row["proven"] === "true";
+      issues.push({
+        path: `${slot.prefix}registrationEntityId`,
+        messageKey: CHECK_DIGIT_MESSAGE[algorithm] ?? "intake.entityId.checkDigit",
+        value: slot.value,
+        checks: ["C000501"],
+        params: { authority: slot.ra },
+        ...(proven ? {} : { severity: "WARN" as const, needsStaffAck: false }),
+      });
+    }
+    const result = outcome(issues, evaluated, listVersions, notEvaluated);
+    // Registers with no local algorithm are named, so this is never mistaken for a pass.
+    if (result.status === "NOT_APPLICABLE" && notLocal.length)
+      return {
+        ...result,
+        reason: `No local check-digit algorithm for ${[...new Set(notLocal)].join(", ")}.`,
+      };
+    return result;
+  },
+};
 
 // E-03 (C000349, consultation 3.6.0): the code of another validation authority is a register
 // code, never only digits. This is about the code, not the entity ID: a numeric ID is fine.
@@ -1159,6 +1457,7 @@ const dateYear: IntakeRuleDefinition = {
 export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   legalNamePlausible,
   entityCategoryRequired,
+  postalRequired,
   postalFormat,
   entityIdRequired,
   entityIdNotIssued,
@@ -1166,6 +1465,7 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   entityIdPlaceholder,
   entityIdPunctuation,
   entityIdFormat,
+  entityIdCheckDigit,
   entityIdSometimesMissing,
   otherVaCodeDigitsOnly,
   otherRaRequired,

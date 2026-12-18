@@ -13,9 +13,32 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
   "intake.common.unavailable": "This check could not run right now. Please try again later.",
   "intake.common.useSuggestion": "Use {{suggestion}}",
   "intake.common.warning": "Please review this value.",
+  "intake.common.formatHint": "Format, for example {{example}}",
   "intake.postal.format": "Enter a postal code in the format used in {{country}}.",
   "intake.postal.formatExample":
     "Enter a postal code in the format used in {{country}}, for example {{example}}.",
+  "intake.postal.required": "Postal code is required for addresses in {{country}}.",
+  // DQC F2: A-03, A-04 and A-06.
+  "intake.region.required": "Choose the region for this address in {{country}}.",
+  "intake.region.recommended":
+    "Choose the region for this address in {{country}} if you can. It helps identify the address.",
+  "intake.region.notExpected": "Addresses in {{country}} have no region. Leave the region empty.",
+  "intake.region.invalid": "{{region}} is not a current region code. Choose a region from the list.",
+  "intake.region.wrongCountry":
+    "Region {{region}} does not belong to {{country}}. Choose a region of {{country}}.",
+  "intake.region.level":
+    "Region {{region}} is a {{regionType}}. For {{country}}, GLEIF expects: {{expectedTypes}}.",
+  "intake.region.levelExample":
+    "Region {{region}} is a {{regionType}}. For {{country}}, GLEIF expects: {{expectedTypes}}, for example {{example}}.",
+  "intake.region.unavailable": "The regions could not be loaded. Please try again.",
+  "intake.address.repeatedElement":
+    "This line repeats \"{{value}}\", which is already in another address field. Enter each part of the address once.",
+  "intake.address.placeholder":
+    "Leave this line empty if there is nothing to add. Don't enter N/A.",
+  "intake.address.requiredValue": "Enter the city.",
+  "intake.address.postalPlaceholder":
+    "Enter the postal code, or leave it empty if the address has none. Don't enter N/A.",
+  "intake.address.punctuationOnly": "Enter a valid address value, not only punctuation.",
   "intake.entityId.required": "Enter the registration number issued by the selected register.",
   "intake.entityId.otherRegisterRequired": "Enter the name of the register.",
   "intake.entityId.notIssued":
@@ -27,6 +50,12 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
   "intake.entityId.punctuation": "The registration number cannot be only punctuation or symbols.",
   "intake.entityId.format":
     "The registration number does not match the format used by this register.",
+  "intake.entityId.formatExample":
+    "The registration number does not match the format used by this register, for example {{example}}.",
+  "intake.entityId.checkDigit":
+    "The check digits of this registration number are not correct. Check the number on the register's document.",
+  "intake.entityId.cnpjCheckDigit":
+    "This CNPJ isn't valid: the last two digits don't match. Check the number on the CNPJ card.",
   "intake.entityId.sometimesMissing":
     "Check whether this register has issued a number for the entity. If no number exists, record your review before continuing.",
   "intake.entityId.cleared":

@@ -15,7 +15,14 @@ import type { DqcEntityRecord, DqcWorkflow } from "../types/entity.types";
 import { inspectInput, isPlainObject } from "../utils/safeObject";
 import { PACKAGE_VERSION } from "../version";
 import { toDqcRecord } from "./canonical";
-import { INTAKE_RULES, type IntakeRuleDefinition, type IntakeRunContext } from "./rules";
+import {
+  INTAKE_RULES,
+  entityIdExampleFor,
+  postalCodeRequired,
+  postalExampleFor,
+  type IntakeRuleDefinition,
+  type IntakeRunContext,
+} from "./rules";
 import type {
   CanonicalEntityPayload,
   IntakeBatchResult,
@@ -71,8 +78,17 @@ export function intakeFieldPattern(path: string): string {
 }
 
 // The stable identity of a finding. The backend hashes it (SHA-256) to make the warning key.
-export function intakeFindingIdentity(rule: string, path: string, value: string): string {
-  return JSON.stringify([rule, path, value]);
+// An identity key (DQC F2) is added only when a rule gives one, so earlier identities (and the
+// stored warning fingerprints made from them) do not change.
+export function intakeFindingIdentity(
+  rule: string,
+  path: string,
+  value: string,
+  identityKey?: string,
+): string {
+  return JSON.stringify(
+    identityKey === undefined ? [rule, path, value] : [rule, path, value, identityKey],
+  );
 }
 
 function severityTable(lists: IntakeListSnapshot | undefined) {
@@ -229,19 +245,23 @@ function run(
       }
       const severity = effective.get(rule.id) ?? rule.defaultSeverity;
       for (const issue of outcome.issues ?? []) {
+        // A finding may be lowered to WARN by its rule (E-02 unproven algorithm), never raised.
+        const issueSeverity: IntakeSeverity = issue.severity === "WARN" ? "WARN" : severity;
+        const needsStaffAck =
+          issueSeverity === "WARN" && (issue.needsStaffAck === undefined || issue.needsStaffAck);
         findings.push({
           rule: rule.id,
           ruleVersion: rule.version,
           req: rule.req,
-          severity,
+          severity: issueSeverity,
           path: issue.path,
           messageKey: issue.messageKey,
           params: { ...(issue.params ?? {}) },
           ...(issue.suggestion ? { suggestion: issue.suggestion } : {}),
           checks: [...(issue.checks ?? rule.checks)],
-          ...(severity === "WARN" ? { needsStaffAck: true } : {}),
+          ...(needsStaffAck ? { needsStaffAck: true } : {}),
           value: issue.value,
-          identity: intakeFindingIdentity(rule.id, issue.path, issue.value),
+          identity: intakeFindingIdentity(rule.id, issue.path, issue.value, issue.identityKey),
           listVersions: { ...(outcome.listVersions ?? {}) },
         });
       }
@@ -319,6 +339,43 @@ export function evaluateBatch(
 
 const ENTITY_ID_PATHS =
   /^(registrationEntityId|validationAuthority\.registrationEntityId|otherValidationAuthority\.(\d+)\.registrationEntityId)$/;
+const POSTAL_PATHS =
+  /^(legalAddress|headquartersAddress|otherAddress\.(\d+)|entityOtherTransliteratedAddress\.(\d+))\.postalCode$/;
+const formatHint = (example: string | undefined) =>
+  example ? { hint: { messageKey: "intake.common.formatHint", params: { example } } } : {};
+
+// A-01 and A-02: required mark and hint for a postal code, from the address's own country.
+function postalRequirement(
+  match: RegExpExecArray,
+  data: CanonicalEntityPayload,
+  lists: IntakeListSnapshot | undefined,
+): IntakeFieldRequirement {
+  const none: IntakeFieldRequirement = {
+    required: false,
+    hidden: false,
+    rules: [],
+    status: "KNOWN",
+  };
+  const address =
+    match[2] !== undefined
+      ? data.otherAddress?.[Number(match[2])]
+      : match[3] !== undefined
+        ? data.entityOtherTransliteratedAddress?.[Number(match[3])]
+        : match[1] === "legalAddress"
+          ? data.legalAddress
+          : data.headquartersAddress;
+  const country =
+    address && typeof address.country === "string" ? address.country.trim().toUpperCase() : "";
+  if (!country) return none;
+  const hint = formatHint(postalExampleFor(lists, country));
+  // Transliterated addresses: T-02 decides completeness, so no required mark here.
+  if (match[3] !== undefined) return { ...none, ...hint };
+  const required = postalCodeRequired(lists, country);
+  if (required === undefined) return { ...none, ...hint, status: "NOT_EVALUATED" };
+  return required
+    ? { ...none, ...hint, required: true, rules: ["POSTAL_REQUIRED"] }
+    : { ...none, ...hint };
+}
 
 // Whether a field is required or hidden, from the same lists the rules use. Fields no rule
 // talks about are neither required nor hidden here (the form's structural schema decides).
@@ -360,6 +417,10 @@ export function getIntakeFieldRequirement(
       ? { required: true, hidden: false, rules: ["OTHER_VA_REQUIRED"], status: "KNOWN" }
       : { ...none, hidden: true };
   }
+  if (typeof path !== "string" || path.length > 200) return none;
+  const postal = POSTAL_PATHS.exec(path);
+  if (postal)
+    return context.stage === "FAST_TRACK_START" ? none : postalRequirement(postal, data, lists);
   const match = ENTITY_ID_PATHS.exec(path);
   if (!match || context.stage === "FAST_TRACK_START") return none;
   const slot =
@@ -378,10 +439,12 @@ export function getIntakeFieldRequirement(
     return { required: true, hidden: false, rules: ["OTHER_RA_REQUIRED"], status: "KNOWN" };
   if (ra === OTHER_REGISTRATION_AUTHORITY || ra === "RA777777") return { ...none, hidden: true };
   const availability = getEntityIdAvailability(lists, ra);
-  if (!availability) return { ...none, status: "NOT_EVALUATED" };
+  // E-01: the register's example from RA_INPUT_MASKS, when the active RA pattern accepts it.
+  const hint = formatHint(entityIdExampleFor(lists, ra));
+  if (!availability) return { ...none, ...hint, status: "NOT_EVALUATED" };
   if (availability === "never")
     return { required: false, hidden: true, rules: ["ENTITY_ID_NOT_ISSUED"], status: "KNOWN" };
   return availability === "always"
-    ? { required: true, hidden: false, rules: ["ENTITY_ID_REQUIRED"], status: "KNOWN" }
-    : none;
+    ? { required: true, hidden: false, rules: ["ENTITY_ID_REQUIRED"], status: "KNOWN", ...hint }
+    : { ...none, ...hint };
 }
