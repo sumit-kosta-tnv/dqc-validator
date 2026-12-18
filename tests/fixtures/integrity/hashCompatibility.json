@@ -1,0 +1,1694 @@
+{
+  "capturedFrom": "backend recordCanonical.ts before the Upload Guard change",
+  "cases": {
+    "new_two_parents": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500AAAAGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Example Traders Private Limited",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationReference": "Annual report 2025, page 4",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500PPPPGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2026-03-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-04-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "DOCUMENT_FILING_PERIOD",
+                    "StartDate": "2026-05-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "RELATIONSHIP_PERIOD",
+                    "StartDate": "2015-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "IFRS",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 75.5,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          },
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500UUUUGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2025-12-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "US_GAAP",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 100,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_ULTIMATELY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          }
+        ],
+        "re": []
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500AAAAGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Example Traders Private Limited\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationReference\":\"Annual report 2025, page 4\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500PPPPGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2026-03-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-04-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"DOCUMENT_FILING_PERIOD\",\"StartDate\":\"2026-05-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"RELATIONSHIP_PERIOD\",\"StartDate\":\"2015-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"IFRS\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":75.5,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_DIRECTLY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}},{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500UUUUGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2025-12-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"US_GAAP\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":100,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_ULTIMATELY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}}],\"re\":[]}",
+      "hash": "21c20fbfa8f3d3e5ee53bef7bcfa9d9d164cc90e4fd426051aa68dd22b4d0a3d"
+    },
+    "new_exceptions": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500BBBBGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Example Traders Private Limited",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [],
+        "re": [
+          {
+            "Exception": {
+              "ExceptionCategory": "DIRECT_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NO_KNOWN_PERSON",
+              "LEI": "984500BBBBGOLDEN0001"
+            }
+          },
+          {
+            "Exception": {
+              "ExceptionCategory": "ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500BBBBGOLDEN0001"
+            }
+          }
+        ]
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500BBBBGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Example Traders Private Limited\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[],\"re\":[{\"Exception\":{\"ExceptionCategory\":\"DIRECT_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NO_KNOWN_PERSON\",\"LEI\":\"984500BBBBGOLDEN0001\"}},{\"Exception\":{\"ExceptionCategory\":\"ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500BBBBGOLDEN0001\"}}]}",
+      "hash": "1b086a1b6dcb85d7d328c9b43ef1bb26438cbfaf5113b55ab96a45e0f8e0ac87"
+    },
+    "sole_proprietor": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500CCCCGOLDEN0001",
+          "RegistrationAuthority": {
+            "OtherRegistrationAuthorityID": "GSTIN-27ABCDE1234F1Z5",
+            "RegistrationAuthorityID": "RA888888"
+          },
+          "ValidationAuthority": {
+            "OtherValidationAuthorityID": "Municipal trade register",
+            "ValidationAuthorityID": "RA777777"
+          },
+          "category": "SOLE_PROPRIETOR",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "8888",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Asha Example & Sons <Trading>",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "otherLegalForm": "Sole proprietorship",
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "ENTITY_SUPPLIED_ONLY"
+          }
+        },
+        "rr": [],
+        "re": [
+          {
+            "Exception": {
+              "ExceptionCategory": "DIRECT_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NATURAL_PERSONS",
+              "LEI": "984500CCCCGOLDEN0001"
+            }
+          },
+          {
+            "Exception": {
+              "ExceptionCategory": "ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NATURAL_PERSONS",
+              "LEI": "984500CCCCGOLDEN0001"
+            }
+          }
+        ]
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500CCCCGOLDEN0001\",\"RegistrationAuthority\":{\"OtherRegistrationAuthorityID\":\"GSTIN-27ABCDE1234F1Z5\",\"RegistrationAuthorityID\":\"RA888888\"},\"ValidationAuthority\":{\"OtherValidationAuthorityID\":\"Municipal trade register\",\"ValidationAuthorityID\":\"RA777777\"},\"category\":\"SOLE_PROPRIETOR\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"8888\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Asha Example & Sons <Trading>\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"otherLegalForm\":\"Sole proprietorship\",\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"ENTITY_SUPPLIED_ONLY\"}},\"rr\":[],\"re\":[{\"Exception\":{\"ExceptionCategory\":\"DIRECT_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NATURAL_PERSONS\",\"LEI\":\"984500CCCCGOLDEN0001\"}},{\"Exception\":{\"ExceptionCategory\":\"ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NATURAL_PERSONS\",\"LEI\":\"984500CCCCGOLDEN0001\"}}]}",
+      "hash": "7025955a2e7d88899ba85087d920876e1e9c9406cd002135eb797357d84efd81"
+    },
+    "update_with_events": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500DDDDGOLDEN0001",
+          "OtherEntityNames": [
+            {
+              "OtherEntityName": "Example Traders Limited",
+              "lang": "en",
+              "reason": "PREVIOUS_LEGAL_NAME"
+            },
+            {
+              "OtherEntityName": "  ",
+              "lang": "en",
+              "reason": "TRADING_OR_OPERATING_NAME"
+            }
+          ],
+          "OtherValidationAuthorities": {
+            "OtherValidationAuthority": [
+              {
+                "ValidationAuthorityEntityID": "ABCDE1234F",
+                "ValidationAuthorityID": "RA000666"
+              }
+            ]
+          },
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityEvents": [
+            {
+              "LegalEntityEventEffectiveDate": "2026-06-01T00:00:00.000Z",
+              "LegalEntityEventRecordedDate": "2026-06-03T09:15:00.000Z",
+              "LegalEntityEventType": "CHANGE_LEGAL_NAME",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationReference": "Board resolution 12",
+              "event_status": "COMPLETED",
+              "group_type": "STANDALONE"
+            },
+            {
+              "LegalEntityEventEffectiveDate": "2026-06-01T00:00:00.000Z",
+              "LegalEntityEventType": "CHANGE_LEGAL_FORM",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "event_status": "IN_PROGRESS",
+              "group_id": "12345",
+              "group_type": "CHANGE_LEGAL_FORM_AND_NAME"
+            }
+          ],
+          "entityJurisdictionCode": "IN-KA",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Example Holdings Limited",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2019-03-02T10:00:00.000Z",
+            "LastUpdateDate": "2026-12-20T06:30:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2027-03-02T10:00:00.000Z",
+            "RegistrationStatus": "ISSUED",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [],
+        "re": [
+          {
+            "Exception": {
+              "ExceptionCategory": "DIRECT_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500DDDDGOLDEN0001"
+            }
+          },
+          {
+            "Exception": {
+              "ExceptionCategory": "ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500DDDDGOLDEN0001"
+            }
+          }
+        ]
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500DDDDGOLDEN0001\",\"OtherEntityNames\":[{\"OtherEntityName\":\"Example Traders Limited\",\"lang\":\"en\",\"reason\":\"PREVIOUS_LEGAL_NAME\"},{\"OtherEntityName\":\"  \",\"lang\":\"en\",\"reason\":\"TRADING_OR_OPERATING_NAME\"}],\"OtherValidationAuthorities\":{\"OtherValidationAuthority\":[{\"ValidationAuthorityEntityID\":\"ABCDE1234F\",\"ValidationAuthorityID\":\"RA000666\"}]},\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityEvents\":[{\"LegalEntityEventEffectiveDate\":\"2026-06-01T00:00:00.000Z\",\"LegalEntityEventRecordedDate\":\"2026-06-03T09:15:00.000Z\",\"LegalEntityEventType\":\"CHANGE_LEGAL_NAME\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationReference\":\"Board resolution 12\",\"event_status\":\"COMPLETED\",\"group_type\":\"STANDALONE\"},{\"LegalEntityEventEffectiveDate\":\"2026-06-01T00:00:00.000Z\",\"LegalEntityEventType\":\"CHANGE_LEGAL_FORM\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"event_status\":\"IN_PROGRESS\",\"group_id\":\"12345\",\"group_type\":\"CHANGE_LEGAL_FORM_AND_NAME\"}],\"entityJurisdictionCode\":\"IN-KA\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Example Holdings Limited\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2019-03-02T10:00:00.000Z\",\"LastUpdateDate\":\"2026-12-20T06:30:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2027-03-02T10:00:00.000Z\",\"RegistrationStatus\":\"ISSUED\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[],\"re\":[{\"Exception\":{\"ExceptionCategory\":\"DIRECT_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500DDDDGOLDEN0001\"}},{\"Exception\":{\"ExceptionCategory\":\"ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500DDDDGOLDEN0001\"}}]}",
+      "hash": "feb7dc0e5e12a2f263cce0e883ce388910283a9ce49f6cb99eb9f7741122a81f"
+    },
+    "transfer_in": {
+      "canonical": {
+        "lei": {
+          "LEI": "529900EEEEGOLDEN0001",
+          "OtherAddresses": [
+            {
+              "city": "Paris",
+              "countryCode": "FR",
+              "lang": "en",
+              "line1": "12 Example Street",
+              "postalCode": "75001",
+              "subdivisionCode": "FR-IDF",
+              "type": "ALTERNATIVE_LANGUAGE_LEGAL_ADDRESS"
+            }
+          ],
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "552100554",
+            "RegistrationAuthorityID": "RA000189"
+          },
+          "TransliteratedOtherEntityNames": [
+            {
+              "lang": "fr",
+              "name": "SOCIETE EXEMPLE EQUIPEMENTS SARL",
+              "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_NAME"
+            }
+          ],
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "FR",
+          "entityLanguageCode": "fr",
+          "entityLegalFormCode": "6CHY",
+          "headquarterAddress": {
+            "City": "Paris",
+            "Country": "FR",
+            "FirstAddressLine": "12 Rue de l'Exemple",
+            "PostalCode": "75001",
+            "Region": "FR-IDF"
+          },
+          "headquarterAddressLanguage": "fr",
+          "legalAddressLanguage": "fr",
+          "legalName": "Société Exemple Équipements SARL",
+          "localAddress": {
+            "City": "Paris",
+            "Country": "FR",
+            "FirstAddressLine": "12 Rue de l'Exemple",
+            "PostalCode": "75001",
+            "Region": "FR-IDF"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2015-03-02T10:00:00.000Z",
+            "LastUpdateDate": "2026-11-01T08:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2027-03-02T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_TRANSFER",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2018-02-01T08:00:00.000Z",
+              "LastUpdateDate": "2026-11-01T08:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2027-02-01T08:00:00.000Z",
+              "RegistrationStatus": "PUBLISHED",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500PPPPGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "RELATIONSHIP_PERIOD",
+                    "StartDate": "2018-01-01T05:30:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "529900EEEEGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          }
+        ],
+        "re": [
+          {
+            "Exception": {
+              "ExceptionCategory": "ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_PUBLIC",
+              "LEI": "529900EEEEGOLDEN0001"
+            }
+          }
+        ]
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"529900EEEEGOLDEN0001\",\"OtherAddresses\":[{\"city\":\"Paris\",\"countryCode\":\"FR\",\"lang\":\"en\",\"line1\":\"12 Example Street\",\"postalCode\":\"75001\",\"subdivisionCode\":\"FR-IDF\",\"type\":\"ALTERNATIVE_LANGUAGE_LEGAL_ADDRESS\"}],\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"552100554\",\"RegistrationAuthorityID\":\"RA000189\"},\"TransliteratedOtherEntityNames\":[{\"lang\":\"fr\",\"name\":\"SOCIETE EXEMPLE EQUIPEMENTS SARL\",\"type\":\"AUTO_ASCII_TRANSLITERATED_LEGAL_NAME\"}],\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"FR\",\"entityLanguageCode\":\"fr\",\"entityLegalFormCode\":\"6CHY\",\"headquarterAddress\":{\"City\":\"Paris\",\"Country\":\"FR\",\"FirstAddressLine\":\"12 Rue de l'Exemple\",\"PostalCode\":\"75001\",\"Region\":\"FR-IDF\"},\"headquarterAddressLanguage\":\"fr\",\"legalAddressLanguage\":\"fr\",\"legalName\":\"Société Exemple Équipements SARL\",\"localAddress\":{\"City\":\"Paris\",\"Country\":\"FR\",\"FirstAddressLine\":\"12 Rue de l'Exemple\",\"PostalCode\":\"75001\",\"Region\":\"FR-IDF\"},\"registration\":{\"InitialRegistrationDate\":\"2015-03-02T10:00:00.000Z\",\"LastUpdateDate\":\"2026-11-01T08:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2027-03-02T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_TRANSFER\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[{\"Registration\":{\"InitialRegistrationDate\":\"2018-02-01T08:00:00.000Z\",\"LastUpdateDate\":\"2026-11-01T08:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2027-02-01T08:00:00.000Z\",\"RegistrationStatus\":\"PUBLISHED\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500PPPPGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"PeriodType\":\"RELATIONSHIP_PERIOD\",\"StartDate\":\"2018-01-01T05:30:00.000Z\"}}],\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_DIRECTLY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"529900EEEEGOLDEN0001\",\"NodeIDType\":\"LEI\"}}}],\"re\":[{\"Exception\":{\"ExceptionCategory\":\"ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_PUBLIC\",\"LEI\":\"529900EEEEGOLDEN0001\"}}]}",
+      "hash": "53e6424b318223985def0920882fca240bdc857261f2f3a11d44687321f2b532"
+    },
+    "other_addresses": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500FFFFGOLDEN0001",
+          "OtherAddresses": [
+            {
+              "city": "Mumbai",
+              "countryCode": "IN",
+              "lang": "en",
+              "line1": "1 Example Road",
+              "postalCode": "400001",
+              "subdivisionCode": "IN-MH",
+              "type": "ALTERNATIVE_LANGUAGE_LEGAL_ADDRESS"
+            },
+            {
+              "city": "Mumbai",
+              "countryCode": "IN",
+              "lang": "hi",
+              "line1": "1 Example Road",
+              "line2": "Floor 2",
+              "line3": "Wing B",
+              "type": "ALTERNATIVE_LANGUAGE_HEADQUARTERS_ADDRESS"
+            }
+          ],
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "TransliteratedOtherEntityNames": [
+            {
+              "lang": "hi",
+              "name": "UDAHARAN TRADERS PRIVATE LIMITED",
+              "type": "PREFERRED_ASCII_TRANSLITERATED_LEGAL_NAME"
+            }
+          ],
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "hi",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Road"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "hi",
+          "legalName": "उदाहरण ट्रेडर्स प्राइवेट लिमिटेड",
+          "localAddress": {
+            "AdditionalAddressLine": ["Floor 2", "Wing B"],
+            "City": "मुंबई",
+            "Country": "IN",
+            "FirstAddressLine": "१ उदाहरण मार्ग",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [],
+        "re": [
+          {
+            "Exception": {
+              "ExceptionCategory": "DIRECT_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500FFFFGOLDEN0001"
+            }
+          },
+          {
+            "Exception": {
+              "ExceptionCategory": "ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500FFFFGOLDEN0001"
+            }
+          }
+        ]
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500FFFFGOLDEN0001\",\"OtherAddresses\":[{\"city\":\"Mumbai\",\"countryCode\":\"IN\",\"lang\":\"en\",\"line1\":\"1 Example Road\",\"postalCode\":\"400001\",\"subdivisionCode\":\"IN-MH\",\"type\":\"ALTERNATIVE_LANGUAGE_LEGAL_ADDRESS\"},{\"city\":\"Mumbai\",\"countryCode\":\"IN\",\"lang\":\"hi\",\"line1\":\"1 Example Road\",\"line2\":\"Floor 2\",\"line3\":\"Wing B\",\"type\":\"ALTERNATIVE_LANGUAGE_HEADQUARTERS_ADDRESS\"}],\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"TransliteratedOtherEntityNames\":[{\"lang\":\"hi\",\"name\":\"UDAHARAN TRADERS PRIVATE LIMITED\",\"type\":\"PREFERRED_ASCII_TRANSLITERATED_LEGAL_NAME\"}],\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"hi\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Road\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"hi\",\"legalName\":\"उदाहरण ट्रेडर्स प्राइवेट लिमिटेड\",\"localAddress\":{\"AdditionalAddressLine\":[\"Floor 2\",\"Wing B\"],\"City\":\"मुंबई\",\"Country\":\"IN\",\"FirstAddressLine\":\"१ उदाहरण मार्ग\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[],\"re\":[{\"Exception\":{\"ExceptionCategory\":\"DIRECT_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500FFFFGOLDEN0001\"}},{\"Exception\":{\"ExceptionCategory\":\"ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500FFFFGOLDEN0001\"}}]}",
+      "hash": "e89a3cea5d5372dc4accbc566a9ad31ba1128ed4eb75d1d5ec203964f1b5552a"
+    },
+    "duplicate_with_successor": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500GGGGGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "SuccessorEntity": {
+            "SuccessorLEI": "984500AAAAGOLDEN0001"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "NULL",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Example Traders Private Limited",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "DUPLICATE",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [],
+        "re": [
+          {
+            "Exception": {
+              "ExceptionCategory": "DIRECT_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500GGGGGOLDEN0001"
+            }
+          },
+          {
+            "Exception": {
+              "ExceptionCategory": "ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500GGGGGOLDEN0001"
+            }
+          }
+        ]
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500GGGGGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"SuccessorEntity\":{\"SuccessorLEI\":\"984500AAAAGOLDEN0001\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"NULL\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Example Traders Private Limited\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"DUPLICATE\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[],\"re\":[{\"Exception\":{\"ExceptionCategory\":\"DIRECT_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500GGGGGOLDEN0001\"}},{\"Exception\":{\"ExceptionCategory\":\"ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500GGGGGOLDEN0001\"}}]}",
+      "hash": "2397a4a03509feddb84d988762108deccf509379238880ef19be79ab2da05f42"
+    },
+    "retired_successor_name": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500HHHHGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "SuccessorEntity": {
+            "SuccessorEntityName": "Example Successor Limited"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "INACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityEvents": [
+            {
+              "LegalEntityEventEffectiveDate": "2026-06-01T00:00:00.000Z",
+              "LegalEntityEventRecordedDate": "2026-06-03T09:15:00.000Z",
+              "LegalEntityEventType": "DISSOLUTION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "affectedFields": "/LEIRecord/Entity/SuccessorEntity",
+              "event_status": "COMPLETED",
+              "group_type": "STANDALONE"
+            }
+          ],
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Example Traders Private Limited",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "RETIRED",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [],
+        "re": [
+          {
+            "Exception": {
+              "ExceptionCategory": "DIRECT_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500HHHHGOLDEN0001"
+            }
+          },
+          {
+            "Exception": {
+              "ExceptionCategory": "ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT",
+              "ExceptionReason": "NON_CONSOLIDATING",
+              "LEI": "984500HHHHGOLDEN0001"
+            }
+          }
+        ]
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500HHHHGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"SuccessorEntity\":{\"SuccessorEntityName\":\"Example Successor Limited\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"INACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityEvents\":[{\"LegalEntityEventEffectiveDate\":\"2026-06-01T00:00:00.000Z\",\"LegalEntityEventRecordedDate\":\"2026-06-03T09:15:00.000Z\",\"LegalEntityEventType\":\"DISSOLUTION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"affectedFields\":\"/LEIRecord/Entity/SuccessorEntity\",\"event_status\":\"COMPLETED\",\"group_type\":\"STANDALONE\"}],\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Example Traders Private Limited\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"RETIRED\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[],\"re\":[{\"Exception\":{\"ExceptionCategory\":\"DIRECT_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500HHHHGOLDEN0001\"}},{\"Exception\":{\"ExceptionCategory\":\"ULTIMATE_ACCOUNTING_CONSOLIDATION_PARENT\",\"ExceptionReason\":\"NON_CONSOLIDATING\",\"LEI\":\"984500HHHHGOLDEN0001\"}}]}",
+      "hash": "7288e96a60cc7c7d42357b474ae8e3c878e79e5441f87e149d64e4733c327b11"
+    },
+    "unicode_legal_name": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500AAAAGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Société Générale Ünïcødé 株式会社 – Ω",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationReference": "Annual report 2025, page 4",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500PPPPGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2026-03-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-04-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "DOCUMENT_FILING_PERIOD",
+                    "StartDate": "2026-05-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "RELATIONSHIP_PERIOD",
+                    "StartDate": "2015-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "IFRS",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 75.5,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          },
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500UUUUGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2025-12-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "US_GAAP",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 100,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_ULTIMATELY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          }
+        ],
+        "re": []
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500AAAAGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Société Générale Ünïcødé 株式会社 – Ω\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationReference\":\"Annual report 2025, page 4\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500PPPPGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2026-03-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-04-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"DOCUMENT_FILING_PERIOD\",\"StartDate\":\"2026-05-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"RELATIONSHIP_PERIOD\",\"StartDate\":\"2015-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"IFRS\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":75.5,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_DIRECTLY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}},{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500UUUUGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2025-12-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"US_GAAP\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":100,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_ULTIMATELY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}}],\"re\":[]}",
+      "hash": "b2e3e809bfeaa41cd4f4ff6159cb6c160ed9a4c9b654ff80618746466e097203"
+    },
+    "legal_form_8888": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500AAAAGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "8888",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Example Traders Private Limited",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "otherLegalForm": "Unincorporated association",
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationReference": "Annual report 2025, page 4",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500PPPPGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2026-03-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-04-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "DOCUMENT_FILING_PERIOD",
+                    "StartDate": "2026-05-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "RELATIONSHIP_PERIOD",
+                    "StartDate": "2015-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "IFRS",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 75.5,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          },
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500UUUUGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2025-12-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "US_GAAP",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 100,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_ULTIMATELY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          }
+        ],
+        "re": []
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500AAAAGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"8888\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Example Traders Private Limited\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"otherLegalForm\":\"Unincorporated association\",\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationReference\":\"Annual report 2025, page 4\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500PPPPGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2026-03-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-04-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"DOCUMENT_FILING_PERIOD\",\"StartDate\":\"2026-05-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"RELATIONSHIP_PERIOD\",\"StartDate\":\"2015-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"IFRS\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":75.5,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_DIRECTLY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}},{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500UUUUGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2025-12-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"US_GAAP\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":100,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_ULTIMATELY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}}],\"re\":[]}",
+      "hash": "58232f61412626989398c1718ff268e5efcf08ef963a73531b7479038b187d3d"
+    },
+    "transliterated_addresses": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500AAAAGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "TransliteratedOtherAddresses": [
+            {
+              "city": "Sao Paulo",
+              "countryCode": "BR",
+              "lang": "pt",
+              "line1": "Rua Sao Bento, 123",
+              "type": "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS"
+            }
+          ],
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "pt",
+          "legalName": "Example Traders Private Limited",
+          "localAddress": {
+            "City": "São Paulo",
+            "Country": "BR",
+            "FirstAddressLine": "Rua São Bento, 123",
+            "PostalCode": "400001",
+            "Region": "BR-SP"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationReference": "Annual report 2025, page 4",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500PPPPGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2026-03-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-04-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "DOCUMENT_FILING_PERIOD",
+                    "StartDate": "2026-05-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "RELATIONSHIP_PERIOD",
+                    "StartDate": "2015-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "IFRS",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 75.5,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          },
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500UUUUGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2025-12-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "US_GAAP",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 100,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_ULTIMATELY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          }
+        ],
+        "re": []
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500AAAAGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"TransliteratedOtherAddresses\":[{\"city\":\"Sao Paulo\",\"countryCode\":\"BR\",\"lang\":\"pt\",\"line1\":\"Rua Sao Bento, 123\",\"type\":\"AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS\"}],\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"pt\",\"legalName\":\"Example Traders Private Limited\",\"localAddress\":{\"City\":\"São Paulo\",\"Country\":\"BR\",\"FirstAddressLine\":\"Rua São Bento, 123\",\"PostalCode\":\"400001\",\"Region\":\"BR-SP\"},\"registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationReference\":\"Annual report 2025, page 4\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500PPPPGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2026-03-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-04-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"DOCUMENT_FILING_PERIOD\",\"StartDate\":\"2026-05-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"RELATIONSHIP_PERIOD\",\"StartDate\":\"2015-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"IFRS\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":75.5,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_DIRECTLY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}},{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500UUUUGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2025-12-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"US_GAAP\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":100,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_ULTIMATELY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}}],\"re\":[]}",
+      "hash": "43ac2e6f5fd39ce883fabe294c46dc1b9f0b8e30572113fc966dc4fdf5c5924e"
+    },
+    "registration_timestamps": {
+      "canonical": {
+        "lei": {
+          "LEI": "984500AAAAGOLDEN0001",
+          "RegistrationAuthority": {
+            "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+            "RegistrationAuthorityID": "RA000665"
+          },
+          "ValidationAuthority": {
+            "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+            "ValidationAuthorityID": "RA000665"
+          },
+          "category": "GENERAL",
+          "companyStatus": "ACTIVE",
+          "entityCreationDate": "2010-04-15T00:00:00.000Z",
+          "entityJurisdictionCode": "IN",
+          "entityLanguageCode": "en",
+          "entityLegalFormCode": "ZKDA",
+          "headquarterAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "headquarterAddressLanguage": "en",
+          "legalAddressLanguage": "en",
+          "legalName": "Example Traders Private Limited",
+          "localAddress": {
+            "City": "Mumbai",
+            "Country": "IN",
+            "FirstAddressLine": "1 Example Street",
+            "PostalCode": "400001",
+            "Region": "IN-MH"
+          },
+          "registration": {
+            "InitialRegistrationDate": "2025-01-02T03:04:05.000Z",
+            "LastUpdateDate": "2026-03-04T05:06:07.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationSources": "FULLY_CORROBORATED"
+          }
+        },
+        "rr": [
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationReference": "Annual report 2025, page 4",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500PPPPGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2026-03-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-04-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "DOCUMENT_FILING_PERIOD",
+                    "StartDate": "2026-05-01T00:00:00.000Z"
+                  }
+                },
+                {
+                  "RelationshipPeriod": {
+                    "PeriodType": "RELATIONSHIP_PERIOD",
+                    "StartDate": "2015-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "IFRS",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 75.5,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          },
+          {
+            "Registration": {
+              "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+              "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+              "ManagingLOU": "984500ID493BDCR4B368",
+              "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+              "RegistrationStatus": "PENDING_VALIDATION",
+              "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+              "ValidationSources": "FULLY_CORROBORATED"
+            },
+            "Relationship": {
+              "EndNode": {
+                "NodeID": "984500UUUUGOLDEN0001",
+                "NodeIDType": "LEI"
+              },
+              "RelationshipPeriods": [
+                {
+                  "RelationshipPeriod": {
+                    "EndDate": "2025-12-31T00:00:00.000Z",
+                    "PeriodType": "ACCOUNTING_PERIOD",
+                    "StartDate": "2025-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              "RelationshipQualifiers": {
+                "RelationshipQualifier": {
+                  "QualifierCategory": "US_GAAP",
+                  "QualifierDimension": "ACCOUNTING_STANDARD"
+                }
+              },
+              "RelationshipQuantifiers": {
+                "RelationshipQuantifier": {
+                  "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                  "QuantifierAmount": 100,
+                  "QuantifierUnits": "PERCENTAGE"
+                }
+              },
+              "RelationshipStatus": "ACTIVE",
+              "RelationshipType": "IS_ULTIMATELY_CONSOLIDATED_BY",
+              "StartNode": {
+                "NodeID": "984500AAAAGOLDEN0001",
+                "NodeIDType": "LEI"
+              }
+            }
+          }
+        ],
+        "re": []
+      },
+      "serialized": "{\"lei\":{\"LEI\":\"984500AAAAGOLDEN0001\",\"RegistrationAuthority\":{\"RegistrationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"RegistrationAuthorityID\":\"RA000665\"},\"ValidationAuthority\":{\"ValidationAuthorityEntityID\":\"U12345MH2010PTC000001\",\"ValidationAuthorityID\":\"RA000665\"},\"category\":\"GENERAL\",\"companyStatus\":\"ACTIVE\",\"entityCreationDate\":\"2010-04-15T00:00:00.000Z\",\"entityJurisdictionCode\":\"IN\",\"entityLanguageCode\":\"en\",\"entityLegalFormCode\":\"ZKDA\",\"headquarterAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"headquarterAddressLanguage\":\"en\",\"legalAddressLanguage\":\"en\",\"legalName\":\"Example Traders Private Limited\",\"localAddress\":{\"City\":\"Mumbai\",\"Country\":\"IN\",\"FirstAddressLine\":\"1 Example Street\",\"PostalCode\":\"400001\",\"Region\":\"IN-MH\"},\"registration\":{\"InitialRegistrationDate\":\"2025-01-02T03:04:05.000Z\",\"LastUpdateDate\":\"2026-03-04T05:06:07.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationSources\":\"FULLY_CORROBORATED\"}},\"rr\":[{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationReference\":\"Annual report 2025, page 4\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500PPPPGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2026-03-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-04-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"DOCUMENT_FILING_PERIOD\",\"StartDate\":\"2026-05-01T00:00:00.000Z\"}},{\"RelationshipPeriod\":{\"PeriodType\":\"RELATIONSHIP_PERIOD\",\"StartDate\":\"2015-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"IFRS\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":75.5,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_DIRECTLY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}},{\"Registration\":{\"InitialRegistrationDate\":\"2027-01-11T10:00:00.000Z\",\"LastUpdateDate\":\"2027-01-11T10:00:00.000Z\",\"ManagingLOU\":\"984500ID493BDCR4B368\",\"NextRenewalDate\":\"2028-01-11T10:00:00.000Z\",\"RegistrationStatus\":\"PENDING_VALIDATION\",\"ValidationDocuments\":\"SUPPORTING_DOCUMENTS\",\"ValidationSources\":\"FULLY_CORROBORATED\"},\"Relationship\":{\"EndNode\":{\"NodeID\":\"984500UUUUGOLDEN0001\",\"NodeIDType\":\"LEI\"},\"RelationshipPeriods\":[{\"RelationshipPeriod\":{\"EndDate\":\"2025-12-31T00:00:00.000Z\",\"PeriodType\":\"ACCOUNTING_PERIOD\",\"StartDate\":\"2025-01-01T00:00:00.000Z\"}}],\"RelationshipQualifiers\":{\"RelationshipQualifier\":{\"QualifierCategory\":\"US_GAAP\",\"QualifierDimension\":\"ACCOUNTING_STANDARD\"}},\"RelationshipQuantifiers\":{\"RelationshipQuantifier\":{\"MeasurementMethod\":\"ACCOUNTING_CONSOLIDATION\",\"QuantifierAmount\":100,\"QuantifierUnits\":\"PERCENTAGE\"}},\"RelationshipStatus\":\"ACTIVE\",\"RelationshipType\":\"IS_ULTIMATELY_CONSOLIDATED_BY\",\"StartNode\":{\"NodeID\":\"984500AAAAGOLDEN0001\",\"NodeIDType\":\"LEI\"}}}],\"re\":[]}",
+      "hash": "26e9cf67664ad0647541304509c10145b9612cc72d960a9d0a21587c46bd89b8"
+    }
+  },
+  "diffCase": {
+    "expected": {
+      "lei": {
+        "LEI": "984500AAAAGOLDEN0001",
+        "RegistrationAuthority": {
+          "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+          "RegistrationAuthorityID": "RA000665"
+        },
+        "ValidationAuthority": {
+          "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+          "ValidationAuthorityID": "RA000665"
+        },
+        "category": "GENERAL",
+        "companyStatus": "ACTIVE",
+        "entityCreationDate": "2010-04-15T00:00:00.000Z",
+        "entityJurisdictionCode": "IN",
+        "entityLanguageCode": "en",
+        "entityLegalFormCode": "ZKDA",
+        "headquarterAddress": {
+          "City": "Mumbai",
+          "Country": "IN",
+          "FirstAddressLine": "1 Example Street",
+          "PostalCode": "400001",
+          "Region": "IN-MH"
+        },
+        "headquarterAddressLanguage": "en",
+        "legalAddressLanguage": "en",
+        "legalName": "Example Traders Private Limited",
+        "localAddress": {
+          "City": "Mumbai",
+          "Country": "IN",
+          "FirstAddressLine": "1 Example Street",
+          "PostalCode": "400001",
+          "Region": "IN-MH"
+        },
+        "registration": {
+          "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+          "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+          "ManagingLOU": "984500ID493BDCR4B368",
+          "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+          "RegistrationStatus": "PENDING_VALIDATION",
+          "ValidationSources": "FULLY_CORROBORATED"
+        }
+      },
+      "rr": [
+        {
+          "Registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+            "ValidationReference": "Annual report 2025, page 4",
+            "ValidationSources": "FULLY_CORROBORATED"
+          },
+          "Relationship": {
+            "EndNode": {
+              "NodeID": "984500PPPPGOLDEN0001",
+              "NodeIDType": "LEI"
+            },
+            "RelationshipPeriods": [
+              {
+                "RelationshipPeriod": {
+                  "EndDate": "2026-03-31T00:00:00.000Z",
+                  "PeriodType": "ACCOUNTING_PERIOD",
+                  "StartDate": "2025-04-01T00:00:00.000Z"
+                }
+              },
+              {
+                "RelationshipPeriod": {
+                  "PeriodType": "DOCUMENT_FILING_PERIOD",
+                  "StartDate": "2026-05-01T00:00:00.000Z"
+                }
+              },
+              {
+                "RelationshipPeriod": {
+                  "PeriodType": "RELATIONSHIP_PERIOD",
+                  "StartDate": "2015-01-01T00:00:00.000Z"
+                }
+              }
+            ],
+            "RelationshipQualifiers": {
+              "RelationshipQualifier": {
+                "QualifierCategory": "IFRS",
+                "QualifierDimension": "ACCOUNTING_STANDARD"
+              }
+            },
+            "RelationshipQuantifiers": {
+              "RelationshipQuantifier": {
+                "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                "QuantifierAmount": 75.5,
+                "QuantifierUnits": "PERCENTAGE"
+              }
+            },
+            "RelationshipStatus": "ACTIVE",
+            "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+            "StartNode": {
+              "NodeID": "984500AAAAGOLDEN0001",
+              "NodeIDType": "LEI"
+            }
+          }
+        },
+        {
+          "Registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+            "ValidationSources": "FULLY_CORROBORATED"
+          },
+          "Relationship": {
+            "EndNode": {
+              "NodeID": "984500UUUUGOLDEN0001",
+              "NodeIDType": "LEI"
+            },
+            "RelationshipPeriods": [
+              {
+                "RelationshipPeriod": {
+                  "EndDate": "2025-12-31T00:00:00.000Z",
+                  "PeriodType": "ACCOUNTING_PERIOD",
+                  "StartDate": "2025-01-01T00:00:00.000Z"
+                }
+              }
+            ],
+            "RelationshipQualifiers": {
+              "RelationshipQualifier": {
+                "QualifierCategory": "US_GAAP",
+                "QualifierDimension": "ACCOUNTING_STANDARD"
+              }
+            },
+            "RelationshipQuantifiers": {
+              "RelationshipQuantifier": {
+                "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                "QuantifierAmount": 100,
+                "QuantifierUnits": "PERCENTAGE"
+              }
+            },
+            "RelationshipStatus": "ACTIVE",
+            "RelationshipType": "IS_ULTIMATELY_CONSOLIDATED_BY",
+            "StartNode": {
+              "NodeID": "984500AAAAGOLDEN0001",
+              "NodeIDType": "LEI"
+            }
+          }
+        }
+      ],
+      "re": []
+    },
+    "actual": {
+      "lei": {
+        "LEI": "984500AAAAGOLDEN0001",
+        "RegistrationAuthority": {
+          "RegistrationAuthorityEntityID": "U12345MH2010PTC000001",
+          "RegistrationAuthorityID": "RA000665"
+        },
+        "ValidationAuthority": {
+          "ValidationAuthorityEntityID": "U12345MH2010PTC000001",
+          "ValidationAuthorityID": "RA000665"
+        },
+        "category": "GENERAL",
+        "companyStatus": "ACTIVE",
+        "entityCreationDate": "2010-04-15T00:00:00.000Z",
+        "entityJurisdictionCode": "IN",
+        "entityLanguageCode": "en",
+        "entityLegalFormCode": "ZKDA",
+        "headquarterAddress": {
+          "City": "Other City",
+          "Country": "IN",
+          "FirstAddressLine": "1 Example Street",
+          "PostalCode": "400001",
+          "Region": "IN-MH"
+        },
+        "headquarterAddressLanguage": "en",
+        "legalAddressLanguage": "en",
+        "legalName": "Changed Legal Name",
+        "localAddress": {
+          "City": "Mumbai",
+          "Country": "IN",
+          "FirstAddressLine": "1 Example Street",
+          "PostalCode": "400001",
+          "Region": "IN-MH"
+        },
+        "registration": {
+          "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+          "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+          "ManagingLOU": "984500ID493BDCR4B368",
+          "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+          "RegistrationStatus": "PENDING_VALIDATION",
+          "ValidationSources": "FULLY_CORROBORATED"
+        }
+      },
+      "rr": [
+        {
+          "Registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+            "ValidationReference": "Annual report 2025, page 4",
+            "ValidationSources": "FULLY_CORROBORATED"
+          },
+          "Relationship": {
+            "EndNode": {
+              "NodeID": "984500PPPPGOLDEN0001",
+              "NodeIDType": "LEI"
+            },
+            "RelationshipPeriods": [
+              {
+                "RelationshipPeriod": {
+                  "EndDate": "2026-03-31T00:00:00.000Z",
+                  "PeriodType": "ACCOUNTING_PERIOD",
+                  "StartDate": "2025-04-01T00:00:00.000Z"
+                }
+              },
+              {
+                "RelationshipPeriod": {
+                  "PeriodType": "DOCUMENT_FILING_PERIOD",
+                  "StartDate": "2026-05-01T00:00:00.000Z"
+                }
+              },
+              {
+                "RelationshipPeriod": {
+                  "PeriodType": "RELATIONSHIP_PERIOD",
+                  "StartDate": "2015-01-01T00:00:00.000Z"
+                }
+              }
+            ],
+            "RelationshipQualifiers": {
+              "RelationshipQualifier": {
+                "QualifierCategory": "IFRS",
+                "QualifierDimension": "ACCOUNTING_STANDARD"
+              }
+            },
+            "RelationshipQuantifiers": {
+              "RelationshipQuantifier": {
+                "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                "QuantifierAmount": 75.5,
+                "QuantifierUnits": "PERCENTAGE"
+              }
+            },
+            "RelationshipStatus": "ACTIVE",
+            "RelationshipType": "IS_DIRECTLY_CONSOLIDATED_BY",
+            "StartNode": {
+              "NodeID": "984500AAAAGOLDEN0001",
+              "NodeIDType": "LEI"
+            }
+          }
+        },
+        {
+          "Registration": {
+            "InitialRegistrationDate": "2027-01-11T10:00:00.000Z",
+            "LastUpdateDate": "2027-01-11T10:00:00.000Z",
+            "ManagingLOU": "984500ID493BDCR4B368",
+            "NextRenewalDate": "2028-01-11T10:00:00.000Z",
+            "RegistrationStatus": "PENDING_VALIDATION",
+            "ValidationDocuments": "SUPPORTING_DOCUMENTS",
+            "ValidationSources": "FULLY_CORROBORATED"
+          },
+          "Relationship": {
+            "EndNode": {
+              "NodeID": "984500UUUUGOLDEN0001",
+              "NodeIDType": "LEI"
+            },
+            "RelationshipPeriods": [
+              {
+                "RelationshipPeriod": {
+                  "EndDate": "2025-12-31T00:00:00.000Z",
+                  "PeriodType": "ACCOUNTING_PERIOD",
+                  "StartDate": "2025-01-01T00:00:00.000Z"
+                }
+              }
+            ],
+            "RelationshipQualifiers": {
+              "RelationshipQualifier": {
+                "QualifierCategory": "US_GAAP",
+                "QualifierDimension": "ACCOUNTING_STANDARD"
+              }
+            },
+            "RelationshipQuantifiers": {
+              "RelationshipQuantifier": {
+                "MeasurementMethod": "ACCOUNTING_CONSOLIDATION",
+                "QuantifierAmount": 100,
+                "QuantifierUnits": "PERCENTAGE"
+              }
+            },
+            "RelationshipStatus": "ACTIVE",
+            "RelationshipType": "IS_ULTIMATELY_CONSOLIDATED_BY",
+            "StartNode": {
+              "NodeID": "984500AAAAGOLDEN0001",
+              "NodeIDType": "LEI"
+            }
+          }
+        }
+      ],
+      "re": []
+    },
+    "paths": ["lei.headquarterAddress.City", "lei.legalName"],
+    "labels": ["Headquarters address, City", "Legal name"]
+  },
+  "rawCase": {
+    "canonical": {
+      "lei": {
+        "a": false,
+        "arr": [
+          3,
+          {
+            "y": [],
+            "z": 1
+          }
+        ],
+        "b": 0,
+        "d": "2026-01-02T03:04:05.006Z",
+        "u": "名前"
+      },
+      "rr": [
+        {
+          "x": "1"
+        }
+      ],
+      "re": []
+    },
+    "hash": "6a18204e096f22b0337805ca07879def8c8f856c00e3615a6284ed52c9ec2d01"
+  }
+}

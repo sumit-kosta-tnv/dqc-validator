@@ -16,3 +16,5 @@ export { workbookRuleRegistry, entitySubmissionRuleRegistry } from "./rules/loca
 export * from "./utils/latinTrigger";
 export * from "./rules/transliterationRules";
 export * from "./intake/index";
+
+export * from "./integrity/index";
