@@ -466,8 +466,19 @@ describe("messages (P-05)", () => {
       expect(key).toMatch(/^intake\.[a-zA-Z]+\.[a-zA-Z]+$/);
       const text = INTAKE_MESSAGES_EN[key];
       expect(text).not.toMatch(/C\d{6}|\^|\\d|\$\{/);
+      // DQC F2 adds region, regionType, expectedTypes (A-04) and value (A-03 repeated element):
+      // all plain display text, never patterns or check IDs.
       for (const name of messageParameterNames(text))
-        expect(["country", "example", "suggestion", "authority"]).toContain(name);
+        expect([
+          "country",
+          "example",
+          "suggestion",
+          "authority",
+          "region",
+          "regionType",
+          "expectedTypes",
+          "value",
+        ]).toContain(name);
     }
   });
 

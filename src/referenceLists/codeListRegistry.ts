@@ -1008,7 +1008,11 @@ function checkListSemantics(
         .split("|")
         .map((item) => item.trim())
         .filter(Boolean);
-      if (codes.some((code) => !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(code) || !code.startsWith(`${country}-`))) {
+      if (
+        codes.some(
+          (code) => !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(code) || !code.startsWith(`${country}-`),
+        )
+      ) {
         push({
           row: rowNumber,
           column: "allowedCodes",

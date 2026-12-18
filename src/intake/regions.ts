@@ -229,7 +229,9 @@ export interface RegionOptionsResult<T> {
 // REGION_LEVELS row allows; "all" (staff review) keeps every option. The filter never returns an
 // empty list by mistake: with no row, no usable list, or a row that matches no option, every
 // option is returned and the reason says why, so the missing mapping can be reported.
-export function filterRegionOptions<T extends { readonly code: string; readonly type?: string | null }>(
+export function filterRegionOptions<
+  T extends { readonly code: string; readonly type?: string | null },
+>(
   lists: IntakeListSnapshot | undefined,
   country: string,
   options: readonly T[],

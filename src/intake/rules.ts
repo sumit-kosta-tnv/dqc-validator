@@ -33,6 +33,15 @@ import {
 import { gleifNormalized, normalisePostalCode } from "./normalise";
 import { runCheckDigitAlgorithm } from "./checkDigits";
 import { applyInputMask, checkInputMask } from "./inputMasks";
+import {
+  isExpectedRegionLevel,
+  regionLevelConfig,
+  regionLevelExample,
+  regionRequirement,
+  subdivisionCountries,
+  subdivisionIndex,
+  type RegionRequirement,
+} from "./regions";
 import type {
   CanonicalAddress,
   CanonicalEntityPayload,
@@ -377,6 +386,495 @@ const postalRequired: IntakeRuleDefinition = {
       });
     }
     return outcome(issues, evaluated, listVersions);
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// DQC F2: A-03 Region required and valid, A-04 Region at the expected level, A-06 No
+// placeholders or punctuation-only values in addresses.
+//
+// Every address (legal, headquarters, other, transliterated) is checked with its OWN country,
+// never the legal jurisdiction. A-05 (region matches the postal code, C000508 / C000529) has no
+// local rule: GLEIF's mapping is not published, so only a real GLEIF Pre-Check can decide it.
+
+const REGION_FIELDS = [
+  "legalAddress.region",
+  "headquartersAddress.region",
+  "otherAddress[].region",
+  "entityOtherTransliteratedAddress[].region",
+];
+const COUNTRY_FIELDS = [
+  "legalAddress.country",
+  "headquartersAddress.country",
+  "otherAddress[].country",
+  "entityOtherTransliteratedAddress[].country",
+];
+
+// GLEIF checks per address: region present (C000524 to C000526), region is an ISO 3166-2 code
+// (Report checks C000075, C000351, C000464) and region level (C000508, C000529).
+function regionChecks(path: string) {
+  if (path === "legalAddress") return { required: "C000524", valid: "C000075", level: "C000508" };
+  if (path === "headquartersAddress")
+    return { required: "C000525", valid: "C000351", level: "C000508" };
+  return { required: "C000526", valid: "C000464", level: "C000529" };
+}
+
+const countryOf = (address: CanonicalAddress) => text(address.country).trim().toUpperCase();
+const regionOf = (address: CanonicalAddress) => text(address.region).trim();
+// A value shown inside a message is kept short; the finding's value keeps the full text.
+const shortText = (value: string) => (value.length > 20 ? `${value.slice(0, 20)}…` : value);
+
+function subdivisionVersions(run: IntakeRunContext) {
+  const out = versions(run, ["ISO_3166_2", "REGION_LEVELS"]);
+  const countries = subdivisionCountries(run.lists);
+  if (countries && !out["ISO_3166_2"]) out["ISO_3166_2"] = countries.version;
+  return out;
+}
+
+const fullListNeeded: IntakeRuleOutcome = {
+  status: "NOT_EVALUATED",
+  unavailable: "MISSING_REFERENCE_LIST",
+  reason: "The full ISO_3166_2 list is needed to check region codes (the server checks them).",
+};
+
+// A-03: runs `issueFor` on every address whose country has the wanted requirement.
+function regionPresence(
+  payload: CanonicalEntityPayload,
+  run: IntakeRunContext,
+  wanted: RegionRequirement,
+  issueFor: (target: AddressTarget, country: string, region: string) => IntakeRuleIssue | null,
+): IntakeRuleOutcome {
+  const listVersions = subdivisionVersions(run);
+  const issues: IntakeRuleIssue[] = [];
+  let evaluated = 0;
+  for (const target of addresses(payload)) {
+    const country = countryOf(target.address);
+    if (!country) continue;
+    const requirement = regionRequirement(run.lists, country);
+    // Unknown is never read as "this country has no subdivisions".
+    if (requirement === undefined) return missingList("ISO_3166_2");
+    if (requirement !== wanted) continue;
+    evaluated += 1;
+    const issue = issueFor(target, country, regionOf(target.address));
+    if (issue) issues.push(issue);
+  }
+  return outcome(issues, evaluated, listVersions);
+}
+
+const regionRequired: IntakeRuleDefinition = {
+  id: "REGION_REQUIRED",
+  version: "1.0.0",
+  req: "A-03",
+  checks: ["C000524", "C000525", "C000526"],
+  fields: REGION_FIELDS,
+  dependsOn: COUNTRY_FIELDS,
+  stages: FULL_STAGES,
+  lists: ["ISO_3166_2"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: true,
+  messageKeys: ["intake.region.required"],
+  evaluate: (payload, run) =>
+    regionPresence(payload, run, "REQUIRED", ({ path }, country, region) =>
+      region
+        ? null
+        : {
+            path: `${path}.region`,
+            messageKey: "intake.region.required",
+            value: "",
+            params: { country },
+            checks: [regionChecks(path).required],
+          },
+    ),
+};
+
+// IL and RU: GLEIF does not require the region, STVR 2.7 does. A warning that needs no staff
+// acknowledgement; the client can continue.
+const regionRecommended: IntakeRuleDefinition = {
+  id: "REGION_RECOMMENDED",
+  version: "1.0.0",
+  req: "A-03",
+  checks: [],
+  fields: REGION_FIELDS,
+  dependsOn: COUNTRY_FIELDS,
+  stages: FULL_STAGES,
+  lists: ["ISO_3166_2"],
+  evidence: [],
+  defaultSeverity: "WARN",
+  downgradable: true,
+  messageKeys: ["intake.region.recommended"],
+  evaluate: (payload, run) =>
+    regionPresence(payload, run, "RECOMMENDED", ({ path }, country, region) =>
+      region
+        ? null
+        : {
+            path: `${path}.region`,
+            messageKey: "intake.region.recommended",
+            value: "",
+            params: { country },
+            needsStaffAck: false,
+          },
+    ),
+};
+
+// STVR 2.7: no region for a country without subdivisions. The form hides the field; this rule
+// refuses a region sent directly (API, bulk, old stored data at the staff gates).
+const regionNotExpected: IntakeRuleDefinition = {
+  id: "REGION_NOT_EXPECTED",
+  version: "1.0.0",
+  req: "A-03",
+  checks: [],
+  fields: REGION_FIELDS,
+  dependsOn: COUNTRY_FIELDS,
+  stages: FULL_STAGES,
+  lists: ["ISO_3166_2"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: true,
+  messageKeys: ["intake.region.notExpected"],
+  evaluate: (payload, run) =>
+    regionPresence(payload, run, "NOT_EXPECTED", ({ path }, country, region) =>
+      region
+        ? {
+            path: `${path}.region`,
+            messageKey: "intake.region.notExpected",
+            value: region,
+            params: { country },
+          }
+        : null,
+    ),
+};
+
+// The code exists in the ACTIVE ISO_3166_2 list (a subdivision removed from the list is no
+// longer valid) and belongs to the address's own country. A code of the right shape that is not
+// in the list fails too: only the list decides.
+const regionValid: IntakeRuleDefinition = {
+  id: "REGION_VALID",
+  version: "1.0.0",
+  req: "A-03",
+  checks: ["C000075", "C000351", "C000464", "C000460"],
+  fields: REGION_FIELDS,
+  dependsOn: COUNTRY_FIELDS,
+  stages: FULL_STAGES,
+  lists: ["ISO_3166_2"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  // Report checks: GLEIF refuses the record, so this can never be only a warning.
+  downgradable: false,
+  messageKeys: ["intake.region.invalid", "intake.region.wrongCountry"],
+  evaluate(payload, run) {
+    const listVersions = subdivisionVersions(run);
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    let notEvaluated: IntakeRuleOutcome | undefined;
+    for (const { path, address } of addresses(payload)) {
+      const country = countryOf(address);
+      const region = regionOf(address);
+      if (!country || !region) continue;
+      const requirement = regionRequirement(run.lists, country);
+      if (requirement === undefined) return missingList("ISO_3166_2");
+      // REGION_NOT_EXPECTED reports a region for a country without subdivisions.
+      if (requirement === "NOT_EXPECTED") continue;
+      const index = subdivisionIndex(run.lists);
+      if (!index) {
+        notEvaluated = fullListNeeded;
+        continue;
+      }
+      evaluated += 1;
+      const item = index.byCode.get(region);
+      if (item?.country === country) continue;
+      if (item) {
+        issues.push({
+          path: `${path}.region`,
+          messageKey: "intake.region.wrongCountry",
+          value: region,
+          params: { region: shortText(region), country },
+          checks: ["C000460"],
+        });
+        continue;
+      }
+      // "it-mi" -> "IT-MI" is offered (never applied) when the capitalised code is valid here.
+      const upper = region.toUpperCase();
+      const fixed = upper !== region ? index.byCode.get(upper) : undefined;
+      issues.push({
+        path: `${path}.region`,
+        messageKey: "intake.region.invalid",
+        value: region,
+        params: { region: shortText(region), country },
+        checks: [regionChecks(path).valid],
+        ...(fixed?.country === country ? { suggestion: upper } : {}),
+      });
+    }
+    return outcome(issues, evaluated, listVersions, notEvaluated);
+  },
+};
+
+// A-04: a valid code of a level GLEIF does not expect for the country. A warning that VLA
+// acknowledges (E2 lifecycle). It becomes a hard stop only when INTAKE_SEVERITY says HARD AND the
+// country's REGION_LEVELS row is approved; an unapproved row always stays a warning, so a global
+// severity change cannot enforce an unreviewed reading. A country without a row gets no
+// restriction. The example comes from the active list; nothing is replaced automatically.
+const regionLevel: IntakeRuleDefinition = {
+  id: "REGION_LEVEL",
+  version: "1.0.0",
+  req: "A-04",
+  checks: ["C000508", "C000529"],
+  fields: REGION_FIELDS,
+  dependsOn: COUNTRY_FIELDS,
+  stages: FULL_STAGES,
+  lists: ["ISO_3166_2", "REGION_LEVELS"],
+  evidence: [],
+  defaultSeverity: "WARN",
+  downgradable: true,
+  messageKeys: ["intake.region.level", "intake.region.levelExample"],
+  evaluate(payload, run) {
+    const listVersions = subdivisionVersions(run);
+    const issues: IntakeRuleIssue[] = [];
+    const unapproved = new Set<string>();
+    let evaluated = 0;
+    let notEvaluated: IntakeRuleOutcome | undefined;
+    for (const { path, address } of addresses(payload)) {
+      const country = countryOf(address);
+      const region = regionOf(address);
+      if (!country || !region) continue;
+      const index = subdivisionIndex(run.lists);
+      if (!index) {
+        notEvaluated = fullListNeeded;
+        continue;
+      }
+      const item = index.byCode.get(region);
+      // Unknown or wrong-country codes are REGION_VALID's findings.
+      if (item?.country !== country) continue;
+      const config = regionLevelConfig(run.lists, country);
+      if (config === undefined) return missingList("REGION_LEVELS");
+      if (config === null) continue;
+      evaluated += 1;
+      if (isExpectedRegionLevel(config, item)) continue;
+      const example = regionLevelExample(run.lists, config, item.code);
+      if (!config.approved) unapproved.add(country);
+      issues.push({
+        path: `${path}.region`,
+        messageKey: example ? "intake.region.levelExample" : "intake.region.level",
+        value: region,
+        params: {
+          country,
+          region,
+          regionType: (item.type || "subdivision").toLowerCase(),
+          expectedTypes: config.allowedTypes.map((type) => type.toLowerCase()).join(", "),
+          mappingApproved: config.approved ? "true" : "false",
+          ...(example ? { example } : {}),
+        },
+        checks: [regionChecks(path).level],
+        needsStaffAck: true,
+        ...(config.approved ? {} : { severity: "WARN" as const }),
+        identityKey: JSON.stringify([
+          country,
+          [...config.allowedTypes].sort(),
+          [...config.allowedCodes].sort(),
+        ]),
+      });
+    }
+    const result = outcome(issues, evaluated, listVersions, notEvaluated);
+    return unapproved.size
+      ? {
+          ...result,
+          reason: `REGION_LEVELS mapping not approved for ${[...unapproved].sort().join(", ")}: the finding stays a warning.`,
+        }
+      : result;
+  },
+};
+
+// STVR 2.7: the content of one address element is not repeated in another. The city, the
+// region's name or the postal code found again as whole words in an address line. Values
+// shorter than four characters (after GLEIF normalisation) are not compared, to avoid noise.
+// One warning per line, no staff acknowledgement needed; nothing is removed automatically.
+const MIN_REPEATED_LENGTH = 4;
+const WORD_SEPARATOR = /[^\p{L}\p{N}]+/u;
+const wordsOf = (value: string) =>
+  value.slice(0, 2000).normalize("NFC").toUpperCase().split(WORD_SEPARATOR).filter(Boolean);
+
+function containsWords(line: readonly string[], words: readonly string[]) {
+  if (!words.length || words.length > line.length) return false;
+  for (let start = 0; start + words.length <= line.length; start += 1) {
+    if (words.every((word, offset) => line[start + offset] === word)) return true;
+  }
+  return false;
+}
+
+const LINE_FIELDS = ["line1", "line2", "line3"] as const;
+
+const addressElementRepeated: IntakeRuleDefinition = {
+  id: "ADDRESS_ELEMENT_REPEATED",
+  version: "1.0.0",
+  req: "A-03",
+  checks: [],
+  fields: [
+    ...LINE_FIELDS.map((line) => `legalAddress.${line}`),
+    ...LINE_FIELDS.map((line) => `headquartersAddress.${line}`),
+    ...LINE_FIELDS.map((line) => `otherAddress[].${line}`),
+    ...LINE_FIELDS.map((line) => `entityOtherTransliteratedAddress[].${line}`),
+  ],
+  dependsOn: [
+    ...["city", "region", "postalCode"].flatMap((field) => [
+      `legalAddress.${field}`,
+      `headquartersAddress.${field}`,
+      `otherAddress[].${field}`,
+      `entityOtherTransliteratedAddress[].${field}`,
+    ]),
+  ],
+  stages: FULL_STAGES,
+  lists: ["ISO_3166_2"],
+  evidence: [],
+  defaultSeverity: "WARN",
+  downgradable: true,
+  messageKeys: ["intake.address.repeatedElement"],
+  evaluate(payload, run) {
+    const listVersions = subdivisionVersions(run);
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    let notEvaluated: IntakeRuleOutcome | undefined;
+    for (const { path, address } of addresses(payload)) {
+      const elements: string[] = [text(address.city).trim(), text(address.postalCode).trim()];
+      const region = regionOf(address);
+      if (region) {
+        const index = subdivisionIndex(run.lists);
+        const item = index?.byCode.get(region);
+        if (!index) notEvaluated = fullListNeeded;
+        else if (item?.country === countryOf(address)) elements.push(item.name);
+      }
+      const compared = elements
+        .filter((value) => gleifNormalized(value).length >= MIN_REPEATED_LENGTH)
+        .map((value) => ({ value, words: wordsOf(value) }));
+      if (!compared.length) continue;
+      evaluated += 1;
+      for (const line of LINE_FIELDS) {
+        const value = text(address[line]);
+        if (!present(value)) continue;
+        const words = wordsOf(value);
+        const repeated = compared.filter((element) => containsWords(words, element.words));
+        if (!repeated.length) continue;
+        issues.push({
+          path: `${path}.${line}`,
+          messageKey: "intake.address.repeatedElement",
+          value,
+          params: {
+            value: repeated.map((element) => shortText(element.value)).join(", "),
+            normalized: repeated.map((element) => element.words.join(" ")).join(", "),
+          },
+          needsStaffAck: false,
+        });
+      }
+    }
+    return outcome(issues, evaluated, listVersions, notEvaluated);
+  },
+};
+
+// A-06 (C000440). Placeholders: the additional lines, city, postal code and mail routing, never
+// the first line ("Rua das Flores, S/N" is a real address). Whole-value comparison without case,
+// with the active PLACEHOLDERS list. A punctuation-only value is ADDRESS_PUNCT_ONLY's finding,
+// so one value never gets both.
+const PLACEHOLDER_FIELDS = ["line2", "line3", "city", "postalCode", "mailRouting"] as const;
+const PUNCTUATION_FIELDS = ["line1", ...PLACEHOLDER_FIELDS] as const;
+const addressFieldPatterns = (fields: readonly string[]) =>
+  fields.flatMap((field) => [
+    `legalAddress.${field}`,
+    `headquartersAddress.${field}`,
+    `otherAddress[].${field}`,
+    `entityOtherTransliteratedAddress[].${field}`,
+  ]);
+
+const PLACEHOLDER_MESSAGE: Readonly<Record<(typeof PLACEHOLDER_FIELDS)[number], IntakeMessageKey>> =
+  {
+    line2: "intake.address.placeholder",
+    line3: "intake.address.placeholder",
+    mailRouting: "intake.address.placeholder",
+    city: "intake.address.requiredValue",
+    postalCode: "intake.address.postalPlaceholder",
+  };
+
+const addressPlaceholder: IntakeRuleDefinition = {
+  id: "ADDRESS_PLACEHOLDER",
+  version: "1.0.0",
+  req: "A-06",
+  checks: ["C000440"],
+  fields: addressFieldPatterns(PLACEHOLDER_FIELDS),
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: ["PLACEHOLDERS"],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: true,
+  messageKeys: [
+    "intake.address.placeholder",
+    "intake.address.requiredValue",
+    "intake.address.postalPlaceholder",
+  ],
+  evaluate(payload, run) {
+    const listVersions = versions(run, ["PLACEHOLDERS"]);
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    for (const { path, address, transliterated } of addresses(payload)) {
+      for (const field of PLACEHOLDER_FIELDS) {
+        const value = text(address[field]);
+        if (!present(value) || isPunctuationOnly(value)) continue;
+        const placeholder = isPlaceholderValue(run.lists, value, "address");
+        if (placeholder === undefined) return missingList("PLACEHOLDERS");
+        evaluated += 1;
+        if (!placeholder) continue;
+        // Workbook C000440 3.3.1: "NA" is accepted as the city of a transliterated address in
+        // Norway.
+        if (
+          transliterated &&
+          field === "city" &&
+          countryOf(address) === "NO" &&
+          value.trim().toUpperCase() === "NA"
+        )
+          continue;
+        issues.push({
+          path: `${path}.${field}`,
+          messageKey: PLACEHOLDER_MESSAGE[field],
+          value,
+          checks: ["C000440"],
+        });
+      }
+    }
+    return outcome(issues, evaluated, listVersions);
+  },
+};
+
+// A-06 (C000440): any populated address field made only of punctuation or symbols, the first
+// line included. Letters and digits of any script are accepted.
+const addressPunctOnly: IntakeRuleDefinition = {
+  id: "ADDRESS_PUNCT_ONLY",
+  version: "1.0.0",
+  req: "A-06",
+  checks: ["C000440"],
+  fields: addressFieldPatterns(PUNCTUATION_FIELDS),
+  dependsOn: [],
+  stages: FULL_STAGES,
+  lists: [],
+  evidence: [],
+  defaultSeverity: "HARD",
+  downgradable: true,
+  messageKeys: ["intake.address.punctuationOnly"],
+  evaluate(payload) {
+    const issues: IntakeRuleIssue[] = [];
+    let evaluated = 0;
+    for (const { path, address } of addresses(payload)) {
+      for (const field of PUNCTUATION_FIELDS) {
+        const value = text(address[field]);
+        if (!present(value)) continue;
+        evaluated += 1;
+        if (!isPunctuationOnly(value)) continue;
+        issues.push({
+          path: `${path}.${field}`,
+          messageKey: "intake.address.punctuationOnly",
+          value,
+          checks: ["C000440"],
+        });
+      }
+    }
+    return outcome(issues, evaluated, {});
   },
 };
 
@@ -1459,6 +1957,14 @@ export const INTAKE_RULES: readonly IntakeRuleDefinition[] = Object.freeze([
   entityCategoryRequired,
   postalRequired,
   postalFormat,
+  regionRequired,
+  regionRecommended,
+  regionNotExpected,
+  regionValid,
+  regionLevel,
+  addressElementRepeated,
+  addressPlaceholder,
+  addressPunctOnly,
   entityIdRequired,
   entityIdNotIssued,
   entityIdNotAllowed,

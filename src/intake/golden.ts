@@ -9,6 +9,11 @@
 // configuration (no GLEIF Pre-Check evidence yet). RA000990 and RA000991 are made-up registers
 // that reuse the CNPJ algorithm with "proven: true" only to test the HARD path and the creation
 // date condition. They prove nothing about any real register.
+//
+// DQC F2: ISO_3166_2 here is a small hand-picked subset (public ISO 3166-2 codes) for IT, ID, TH,
+// PT, IL and RU only. Every other country (for example NL) counts as "no subdivisions" in these
+// tests. REGION_LEVELS is a made-up configuration: only TH is "approved", to test the hard path.
+// Neither is the real list or a real approval.
 
 import type { IntakeListSnapshot } from "../referenceLists/referenceRules";
 import type { CanonicalEntityPayload, IntakeContext } from "./types";
@@ -92,6 +97,153 @@ export const INTAKE_GOLDEN_LISTS: IntakeListSnapshot = Object.freeze({
         { Placeholders: "N/A", Applicable_for_OtherLegalForm: "yes" },
         { Placeholders: "UNKNOWN", Applicable_for_OtherLegalForm: "yes" },
         { Placeholders: "000000", Applicable_for_OtherLegalForm: "no" },
+        // Workbook Placeholders v1.4.0 values used by the F2 address cases.
+        { Placeholders: "S/N", Applicable_for_OtherLegalForm: "yes" },
+        { Placeholders: "000", Applicable_for_OtherLegalForm: "yes" },
+        { Placeholders: "NA", Applicable_for_OtherLegalForm: "yes" },
+      ],
+    },
+    ISO_3166_2: {
+      version: "test-1",
+      rows: [
+        {
+          code: "IT-25",
+          country_code: "IT",
+          name: "Lombardia",
+          subdivision_type: "Region",
+          parent_code: "",
+        },
+        {
+          code: "IT-BG",
+          country_code: "IT",
+          name: "Bergamo",
+          subdivision_type: "Province",
+          parent_code: "IT-25",
+        },
+        {
+          code: "IT-MI",
+          country_code: "IT",
+          name: "Milano",
+          subdivision_type: "Metropolitan city",
+          parent_code: "IT-25",
+        },
+        {
+          code: "IT-62",
+          country_code: "IT",
+          name: "Lazio",
+          subdivision_type: "Region",
+          parent_code: "",
+        },
+        {
+          code: "IT-RM",
+          country_code: "IT",
+          name: "Roma",
+          subdivision_type: "Metropolitan city",
+          parent_code: "IT-62",
+        },
+        {
+          code: "ID-JW",
+          country_code: "ID",
+          name: "Jawa",
+          subdivision_type: "Geographical unit",
+          parent_code: "",
+        },
+        {
+          code: "ID-JB",
+          country_code: "ID",
+          name: "Jawa Barat",
+          subdivision_type: "Province",
+          parent_code: "ID-JW",
+        },
+        {
+          code: "ID-JK",
+          country_code: "ID",
+          name: "Jakarta Raya",
+          subdivision_type: "Capital district",
+          parent_code: "ID-JW",
+        },
+        {
+          code: "ID-YO",
+          country_code: "ID",
+          name: "Yogyakarta",
+          subdivision_type: "Special region",
+          parent_code: "ID-JW",
+        },
+        {
+          code: "TH-10",
+          country_code: "TH",
+          name: "Krung Thep Maha Nakhon",
+          subdivision_type: "Metropolitan administration",
+          parent_code: "",
+        },
+        {
+          code: "TH-50",
+          country_code: "TH",
+          name: "Chiang Mai",
+          subdivision_type: "Province",
+          parent_code: "",
+        },
+        {
+          code: "TH-S",
+          country_code: "TH",
+          name: "Phatthaya",
+          subdivision_type: "Special administrative city",
+          parent_code: "",
+        },
+        {
+          code: "PT-11",
+          country_code: "PT",
+          name: "Lisboa",
+          subdivision_type: "District",
+          parent_code: "",
+        },
+        {
+          code: "PT-30",
+          country_code: "PT",
+          name: "Região Autónoma da Madeira",
+          subdivision_type: "Autonomous region",
+          parent_code: "",
+        },
+        {
+          code: "IL-TA",
+          country_code: "IL",
+          name: "Tel Aviv",
+          subdivision_type: "District",
+          parent_code: "",
+        },
+        {
+          code: "RU-MOW",
+          country_code: "RU",
+          name: "Moskva",
+          subdivision_type: "Autonomous city",
+          parent_code: "",
+        },
+      ],
+    },
+    REGION_LEVELS: {
+      version: "test-1",
+      rows: [
+        {
+          country: "IT",
+          allowedTypes: "Province|Metropolitan city",
+          allowedCodes: "",
+          helperText: "provinces",
+          approved: "false",
+        },
+        {
+          country: "ID",
+          allowedTypes: "Province|Special region|Capital district",
+          allowedCodes: "",
+          helperText: "provinces; Special Region of Yogyakarta; capital district",
+          approved: "false",
+        },
+        {
+          country: "TH",
+          allowedTypes: "Province",
+          allowedCodes: "TH-10",
+          helperText: "provinces",
+          approved: "true",
+        },
       ],
     },
     INTAKE_SEVERITY: { version: "test-1", rows: [] },
@@ -616,6 +768,327 @@ export const INTAKE_GOLDEN_CASES: readonly IntakeGoldenCase[] = Object.freeze([
     description: "A register with no local algorithm gets no check-digit finding",
     given: { ...valid, registrationAuthorityId: "RA000992", registrationEntityId: "123456" },
     expect: [],
+  },
+  // ------------------------------------------------------------------------------- DQC F2
+  {
+    id: "F2-A03-001",
+    req: "A-03",
+    description: "ID legal address with no region: hard stop (C000524)",
+    given: { ...valid, legalAddress: address("ID", "10110") },
+    expect: [
+      {
+        rule: "REGION_REQUIRED",
+        severity: "HARD",
+        path: "legalAddress.region",
+        messageKey: "intake.region.required",
+      },
+    ],
+  },
+  {
+    id: "F2-A03-002",
+    req: "A-03",
+    description: "IL address with no region: warning without staff acknowledgement",
+    given: { ...valid, legalAddress: address("IL", "") },
+    expect: [
+      {
+        rule: "REGION_RECOMMENDED",
+        severity: "WARN",
+        path: "legalAddress.region",
+        needsStaffAck: false,
+      },
+    ],
+  },
+  {
+    id: "F2-A03-003",
+    req: "A-03",
+    description: "RU headquarters address with no region: warning",
+    given: { ...valid, headquartersAddress: address("RU", "") },
+    expect: [
+      {
+        rule: "REGION_RECOMMENDED",
+        severity: "WARN",
+        path: "headquartersAddress.region",
+        needsStaffAck: false,
+      },
+    ],
+  },
+  {
+    id: "F2-A03-004",
+    req: "A-03",
+    description: "A region for a country with no subdivisions is refused",
+    given: { ...valid, legalAddress: { ...address("NL", "3054 VG"), region: "NL-NH" } },
+    expect: [{ rule: "REGION_NOT_EXPECTED", severity: "HARD", path: "legalAddress.region" }],
+  },
+  {
+    id: "F2-A03-005",
+    req: "A-03",
+    description: "A region of another country is refused (C000460)",
+    given: { ...valid, legalAddress: { ...address("PT", ""), region: "IT-MI" } },
+    expect: [
+      {
+        rule: "REGION_VALID",
+        severity: "HARD",
+        path: "legalAddress.region",
+        messageKey: "intake.region.wrongCountry",
+      },
+    ],
+  },
+  {
+    id: "F2-A03-006",
+    req: "A-03",
+    description: "A well-formed code that is not in the active list is refused",
+    given: { ...valid, legalAddress: { ...address("IT", ""), region: "IT-ZZ" } },
+    expect: [
+      {
+        rule: "REGION_VALID",
+        severity: "HARD",
+        path: "legalAddress.region",
+        messageKey: "intake.region.invalid",
+      },
+    ],
+  },
+  {
+    id: "F2-A03-007",
+    req: "A-03",
+    description: "A lower-case code is refused with the capitalised code as a suggestion",
+    given: { ...valid, legalAddress: { ...address("IT", ""), region: "it-mi" } },
+    expect: [
+      { rule: "REGION_VALID", severity: "HARD", path: "legalAddress.region", suggestion: "IT-MI" },
+    ],
+  },
+  {
+    id: "F2-A03-008",
+    req: "A-03",
+    description: "Other and transliterated addresses use their own country (C000526)",
+    given: {
+      ...valid,
+      otherAddress: [{ ...address("ID", ""), type: "ALTERNATIVE_LANGUAGE_LEGAL_ADDRESS" }],
+      entityOtherTransliteratedAddress: [
+        { ...address("ID", ""), type: "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS" },
+      ],
+    },
+    expect: [
+      {
+        rule: "REGION_REQUIRED",
+        severity: "HARD",
+        path: "entityOtherTransliteratedAddress.0.region",
+      },
+      { rule: "REGION_REQUIRED", severity: "HARD", path: "otherAddress.0.region" },
+    ],
+  },
+  {
+    id: "F2-A03-009",
+    req: "A-03",
+    description: "Legal and headquarters addresses in different countries are each checked",
+    given: {
+      ...valid,
+      legalAddress: { ...address("IT", ""), region: "IT-MI" },
+      headquartersAddress: address("ID", ""),
+    },
+    expect: [{ rule: "REGION_REQUIRED", severity: "HARD", path: "headquartersAddress.region" }],
+  },
+  {
+    id: "F2-A03-010",
+    req: "A-03",
+    description: "City repeated in line 2: warning, nothing removed",
+    given: { ...valid, legalAddress: { ...address("NL", "3054 VG"), line2: "Testville" } },
+    expect: [
+      {
+        rule: "ADDRESS_ELEMENT_REPEATED",
+        severity: "WARN",
+        path: "legalAddress.line2",
+        needsStaffAck: false,
+      },
+    ],
+  },
+  {
+    id: "F2-A03-011",
+    req: "A-03",
+    description:
+      "Region name repeated as whole words; a city shorter than four characters is ignored",
+    given: {
+      ...valid,
+      legalAddress: {
+        ...address("IT", ""),
+        city: "Ede",
+        region: "IT-MI",
+        line2: "Ede centro",
+        line3: "Milano Nord",
+      },
+    },
+    expect: [
+      {
+        rule: "ADDRESS_ELEMENT_REPEATED",
+        severity: "WARN",
+        path: "legalAddress.line3",
+        needsStaffAck: false,
+      },
+    ],
+  },
+  {
+    id: "F2-A04-001",
+    req: "A-04",
+    description: "IT-25 is a region, Italy expects a province: warning for VLA",
+    given: { ...valid, legalAddress: { ...address("IT", ""), region: "IT-25" } },
+    expect: [
+      {
+        rule: "REGION_LEVEL",
+        severity: "WARN",
+        path: "legalAddress.region",
+        messageKey: "intake.region.levelExample",
+        needsStaffAck: true,
+      },
+    ],
+  },
+  {
+    id: "F2-A04-002",
+    req: "A-04",
+    description: "Severity HARD with an unapproved mapping: still a warning",
+    given: { ...valid, legalAddress: { ...address("IT", ""), region: "IT-25" } },
+    severityRows: [{ rule: "REGION_LEVEL", severity: "HARD" }],
+    expect: [
+      { rule: "REGION_LEVEL", severity: "WARN", path: "legalAddress.region", needsStaffAck: true },
+    ],
+  },
+  {
+    id: "F2-A04-003",
+    req: "A-04",
+    description: "Severity HARD with an approved mapping: hard stop",
+    given: { ...valid, legalAddress: { ...address("TH", ""), region: "TH-S" } },
+    severityRows: [{ rule: "REGION_LEVEL", severity: "HARD" }],
+    expect: [{ rule: "REGION_LEVEL", severity: "HARD", path: "legalAddress.region" }],
+  },
+  {
+    id: "F2-A04-004",
+    req: "A-04",
+    description: "An allowed single code is accepted whatever its type",
+    given: { ...valid, legalAddress: { ...address("TH", ""), region: "TH-10" } },
+    expect: [],
+  },
+  {
+    id: "F2-A04-005",
+    req: "A-04",
+    description: "A country with no REGION_LEVELS row gets no level restriction",
+    given: { ...valid, legalAddress: { ...address("PT", ""), region: "PT-30" } },
+    expect: [],
+  },
+  {
+    id: "F2-A06-001",
+    req: "A-06",
+    description: "Additional line N/A, any case: hard stop (C000440)",
+    given: {
+      ...valid,
+      legalAddress: { ...address("NL", "3054 VG"), line2: "n/a" },
+      headquartersAddress: { ...address("NL", "3054 VG"), line3: "000" },
+    },
+    expect: [
+      {
+        rule: "ADDRESS_PLACEHOLDER",
+        severity: "HARD",
+        path: "headquartersAddress.line3",
+        messageKey: "intake.address.placeholder",
+      },
+      {
+        rule: "ADDRESS_PLACEHOLDER",
+        severity: "HARD",
+        path: "legalAddress.line2",
+        messageKey: "intake.address.placeholder",
+      },
+    ],
+  },
+  {
+    id: "F2-A06-002",
+    req: "A-06",
+    description: "First line 'Rua das Flores, S/N' is accepted",
+    given: {
+      ...valid,
+      legalAddress: { ...address("NL", "3054 VG"), line1: "Rua das Flores, S/N" },
+    },
+    expect: [],
+  },
+  {
+    id: "F2-A06-003",
+    req: "A-06",
+    description: "First line '-' is punctuation only: hard stop",
+    given: { ...valid, legalAddress: { ...address("NL", "3054 VG"), line1: "-" } },
+    expect: [{ rule: "ADDRESS_PUNCT_ONLY", severity: "HARD", path: "legalAddress.line1" }],
+  },
+  {
+    id: "F2-A06-004",
+    req: "A-06",
+    description: "City 'UNKNOWN' and 'n/a': hard stop with the city message",
+    given: {
+      ...valid,
+      legalAddress: { ...address("NL", "3054 VG"), city: "UNKNOWN" },
+      otherAddress: [
+        { ...address("NL", "3054 VG"), city: "n/a", type: "ALTERNATIVE_LANGUAGE_LEGAL_ADDRESS" },
+      ],
+    },
+    expect: [
+      {
+        rule: "ADDRESS_PLACEHOLDER",
+        severity: "HARD",
+        path: "legalAddress.city",
+        messageKey: "intake.address.requiredValue",
+      },
+      {
+        rule: "ADDRESS_PLACEHOLDER",
+        severity: "HARD",
+        path: "otherAddress.0.city",
+        messageKey: "intake.address.requiredValue",
+      },
+    ],
+  },
+  {
+    id: "F2-A06-005",
+    req: "A-06",
+    description: "Empty optional lines and Unicode letters are accepted",
+    given: {
+      ...valid,
+      legalAddress: { ...address("NL", "3054 VG"), line2: "", line3: "   " },
+      otherAddress: [
+        {
+          line1: "東京都千代田区1-1",
+          city: "千代田区",
+          country: "NL",
+          postalCode: "3054 VG",
+          type: "ALTERNATIVE_LANGUAGE_LEGAL_ADDRESS",
+        },
+      ],
+    },
+    expect: [],
+  },
+  {
+    id: "F2-A06-006",
+    req: "A-06",
+    description:
+      "Transliterated city 'NA' in Norway is the workbook exception; '—' elsewhere is refused",
+    given: {
+      ...valid,
+      entityOtherTransliteratedAddress: [
+        {
+          line1: "Storgata 1",
+          city: "NA",
+          country: "NO",
+          type: "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+        },
+        {
+          line1: "Main Street 1",
+          line2: "—",
+          city: "Testville",
+          country: "NL",
+          postalCode: "3054 VG",
+          type: "AUTO_ASCII_TRANSLITERATED_LEGAL_ADDRESS",
+        },
+      ],
+    },
+    expect: [
+      {
+        rule: "ADDRESS_PUNCT_ONLY",
+        severity: "HARD",
+        path: "entityOtherTransliteratedAddress.1.line2",
+      },
+    ],
   },
 ] satisfies IntakeGoldenCase[]);
 

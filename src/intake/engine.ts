@@ -23,6 +23,7 @@ import {
   type IntakeRuleDefinition,
   type IntakeRunContext,
 } from "./rules";
+import { regionLevelConfig, regionRequirement } from "./regions";
 import type {
   CanonicalEntityPayload,
   IntakeBatchResult,
@@ -377,6 +378,47 @@ function postalRequirement(
     : { ...none, ...hint };
 }
 
+const REGION_PATHS =
+  /^(legalAddress|headquartersAddress|otherAddress\.(\d+)|entityOtherTransliteratedAddress\.(\d+))\.region$/;
+
+// DQC F2 (A-03, A-04): the region field of one address, from that address's own country.
+// - required (REGION_REQUIRED), recommended (IL, RU) or hidden (no subdivisions);
+// - NOT_EVALUATED when the subdivision data is not loaded: never read as "no subdivisions";
+// - expectedTypes from REGION_LEVELS, for the label and the option filter.
+function regionFieldRequirement(
+  match: RegExpExecArray,
+  data: CanonicalEntityPayload,
+  lists: IntakeListSnapshot | undefined,
+): IntakeFieldRequirement {
+  const base: IntakeFieldRequirement = {
+    required: false,
+    hidden: false,
+    rules: [],
+    status: "KNOWN",
+    referenceRevision: revisionOf(lists),
+  };
+  const address =
+    match[2] !== undefined
+      ? data.otherAddress?.[Number(match[2])]
+      : match[3] !== undefined
+        ? data.entityOtherTransliteratedAddress?.[Number(match[3])]
+        : match[1] === "legalAddress"
+          ? data.legalAddress
+          : data.headquartersAddress;
+  const country =
+    address && typeof address.country === "string" ? address.country.trim().toUpperCase() : "";
+  if (!country) return base;
+  const requirement = regionRequirement(lists, country);
+  if (requirement === undefined) return { ...base, status: "NOT_EVALUATED" };
+  if (requirement === "NOT_EXPECTED")
+    return { ...base, hidden: true, rules: ["REGION_NOT_EXPECTED"] };
+  const config = regionLevelConfig(lists, country);
+  const expected = config ? { expectedTypes: config.allowedTypes } : {};
+  return requirement === "RECOMMENDED"
+    ? { ...base, ...expected, recommended: true, rules: ["REGION_RECOMMENDED"] }
+    : { ...base, ...expected, required: true, rules: ["REGION_REQUIRED"] };
+}
+
 // Whether a field is required or hidden, from the same lists the rules use. Fields no rule
 // talks about are neither required nor hidden here (the form's structural schema decides).
 export function getIntakeFieldRequirement(
@@ -418,6 +460,11 @@ export function getIntakeFieldRequirement(
       : { ...none, hidden: true };
   }
   if (typeof path !== "string" || path.length > 200) return none;
+  const region = REGION_PATHS.exec(path);
+  if (region)
+    return context.stage === "FAST_TRACK_START"
+      ? none
+      : regionFieldRequirement(region, data, lists);
   const postal = POSTAL_PATHS.exec(path);
   if (postal)
     return context.stage === "FAST_TRACK_START" ? none : postalRequirement(postal, data, lists);

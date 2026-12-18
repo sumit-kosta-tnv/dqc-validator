@@ -17,3 +17,4 @@ export * from "./golden";
 export * from "./elfEvidence";
 export * from "./checkDigits";
 export * from "./inputMasks";
+export * from "./regions";

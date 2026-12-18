@@ -23,7 +23,8 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
   "intake.region.recommended":
     "Choose the region for this address in {{country}} if you can. It helps identify the address.",
   "intake.region.notExpected": "Addresses in {{country}} have no region. Leave the region empty.",
-  "intake.region.invalid": "{{region}} is not a current region code. Choose a region from the list.",
+  "intake.region.invalid":
+    "{{region}} is not a current region code. Choose a region from the list.",
   "intake.region.wrongCountry":
     "Region {{region}} does not belong to {{country}}. Choose a region of {{country}}.",
   "intake.region.level":
@@ -32,7 +33,7 @@ export const INTAKE_MESSAGES_EN = Object.freeze({
     "Region {{region}} is a {{regionType}}. For {{country}}, GLEIF expects: {{expectedTypes}}, for example {{example}}.",
   "intake.region.unavailable": "The regions could not be loaded. Please try again.",
   "intake.address.repeatedElement":
-    "This line repeats \"{{value}}\", which is already in another address field. Enter each part of the address once.",
+    'This line repeats "{{value}}", which is already in another address field. Enter each part of the address once.',
   "intake.address.placeholder":
     "Leave this line empty if there is nothing to add. Don't enter N/A.",
   "intake.address.requiredValue": "Enter the city.",
